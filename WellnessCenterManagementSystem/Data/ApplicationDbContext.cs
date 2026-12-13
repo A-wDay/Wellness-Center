@@ -14,6 +14,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<ServiceOffering> ServiceOfferings => Set<ServiceOffering>();
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +56,23 @@ public class ApplicationDbContext : DbContext
             entity.HasOne(member => member.Membership)
                 .WithMany(membership => membership.Members)
                 .HasForeignKey(member => member.MembershipId);
+        });
+
+        modelBuilder.Entity<Appointment>(entity =>
+        {
+            entity.HasKey(appointment => appointment.Id);
+            entity.Property(appointment => appointment.StartsAt)
+                .IsRequired();
+            entity.Property(appointment => appointment.EndsAt)
+                .IsRequired();
+            entity.HasOne(appointment => appointment.Member)
+                .WithMany(member => member.Appointments)
+                .HasForeignKey(appointment => appointment.MemberId)
+                .IsRequired();
+            entity.HasOne(appointment => appointment.ServiceOffering)
+                .WithMany(offering => offering.Appointments)
+                .HasForeignKey(appointment => appointment.ServiceOfferingId)
+                .IsRequired();
         });
     }
 }

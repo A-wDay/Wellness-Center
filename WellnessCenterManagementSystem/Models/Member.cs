@@ -7,4 +7,5 @@ public class Member
     public string Email { get; set; } = string.Empty;
     public int? MembershipId { get; set; }
     public Membership? Membership { get; set; }
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }
