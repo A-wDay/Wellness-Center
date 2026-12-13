@@ -15,7 +15,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
-    public DbSet<Provider> Providers => Set<Provider>();
+    public DbSet<Employee> Employees => Set<Employee>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,21 +74,36 @@ public class ApplicationDbContext : DbContext
                 .WithMany(offering => offering.Appointments)
                 .HasForeignKey(appointment => appointment.ServiceOfferingId)
                 .IsRequired();
-            entity.HasOne(appointment => appointment.Provider)
-                .WithMany(provider => provider.Appointments)
-                .HasForeignKey(appointment => appointment.ProviderId)
+            entity.Property(appointment => appointment.Status)
+                .IsRequired()
+                .HasMaxLength(32);
+            entity.Property(appointment => appointment.PaymentStatus)
+                .IsRequired()
+                .HasMaxLength(32);
+            entity.HasOne(appointment => appointment.Employee)
+                .WithMany(employee => employee.Appointments)
+                .HasForeignKey(appointment => appointment.EmployeeId)
                 .IsRequired();
         });
 
-        modelBuilder.Entity<Provider>(entity =>
+        modelBuilder.Entity<Employee>(entity =>
         {
-            entity.HasKey(provider => provider.Id);
-            entity.Property(provider => provider.Name)
+            entity.HasKey(employee => employee.Id);
+            entity.Property(employee => employee.Name)
                 .IsRequired()
                 .HasMaxLength(100);
-            entity.Property(provider => provider.Email)
+            entity.Property(employee => employee.Email)
                 .IsRequired()
                 .HasMaxLength(254);
+            entity.Property(employee => employee.Role)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(employee => employee.Qualifications)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(employee => employee.Status)
+                .IsRequired()
+                .HasMaxLength(20);
         });
     }
 }
