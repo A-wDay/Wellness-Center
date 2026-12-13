@@ -16,6 +16,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<Facility> Facilities => Set<Facility>();
+    public DbSet<ClassOrEvent> ClassOrEvents => Set<ClassOrEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +120,47 @@ public class ApplicationDbContext : DbContext
             entity.Property(employee => employee.Status)
                 .IsRequired()
                 .HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<Facility>(entity =>
+        {
+            entity.HasKey(facility => facility.Id);
+            entity.Property(facility => facility.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(facility => facility.Capacity)
+                .IsRequired();
+            entity.Property(facility => facility.Availability)
+                .IsRequired()
+                .HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<ClassOrEvent>(entity =>
+        {
+            entity.HasKey(activity => activity.Id);
+            entity.Property(activity => activity.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(activity => activity.ActivityType)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(activity => activity.StartsAt)
+                .IsRequired();
+            entity.Property(activity => activity.EndsAt)
+                .IsRequired();
+            entity.Property(activity => activity.Capacity)
+                .IsRequired();
+            entity.Property(activity => activity.Status)
+                .IsRequired()
+                .HasMaxLength(32);
+            entity.HasOne(activity => activity.Employee)
+                .WithMany(employee => employee.ClassOrEvents)
+                .HasForeignKey(activity => activity.EmployeeId)
+                .IsRequired();
+            entity.HasOne(activity => activity.Facility)
+                .WithMany(facility => facility.ClassOrEvents)
+                .HasForeignKey(activity => activity.FacilityId)
+                .IsRequired();
         });
     }
 }

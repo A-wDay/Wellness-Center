@@ -9,4 +9,5 @@ public class Employee
     public string Qualifications { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
+    public ICollection<ClassOrEvent> ClassOrEvents { get; set; } = new List<ClassOrEvent>();
 }
