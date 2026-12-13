@@ -27,9 +27,23 @@ public class ApplicationDbContext : DbContext
             entity.Property(offering => offering.Name)
                 .IsRequired()
                 .HasMaxLength(100);
+            entity.Property(offering => offering.Description)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(offering => offering.Price)
+                .HasPrecision(10, 2);
             entity.Property(offering => offering.PriceUnit)
                 .IsRequired()
                 .HasMaxLength(20);
+            entity.Property(offering => offering.DurationMinutes)
+                .IsRequired();
+            entity.Property(offering => offering.OperatingHours)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(offering => offering.RequiresMembership)
+                .IsRequired();
+            entity.Property(offering => offering.IsActive)
+                .IsRequired();
         });
 
         modelBuilder.Entity<Membership>(entity =>
