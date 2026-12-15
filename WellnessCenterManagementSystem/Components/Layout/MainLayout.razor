@@ -1,6 +1,35 @@
 ﻿@inherits LayoutComponentBase
 
-@Body
+<div class="page">
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="Wellness Center home">
+            <span class="brand-mark" aria-hidden="true">W</span>
+            <span class="brand-copy">
+                <span class="brand-name">Wellness Center</span>
+                <span class="brand-tagline">Care for your whole self</span>
+            </span>
+        </a>
+
+        <nav class="navbar-links" aria-label="Main navigation">
+            <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="/services">Services</NavLink>
+            <NavLink href="/membership">Membership</NavLink>
+            <NavLink href="/contact">Contact</NavLink>
+            <NavLink href="/account">Account</NavLink>
+        </nav>
+
+    </header>
+
+    <main class="main-content">
+        @Body
+    </main>
+
+    <footer class="footer">
+        <span class="footer-brand">Wellness Center</span>
+        <span class="footer-note">A thoughtful space to restore, renew, and thrive.</span>
+        <span class="footer-copyright">&copy; @DateTime.Now.Year Wellness Center. All rights reserved.</span>
+    </footer>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
