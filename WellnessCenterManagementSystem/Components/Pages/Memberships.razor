@@ -1,6 +1,162 @@
 @page "/membership"
 @page "/memberships"
+@rendermode InteractiveServer
+@using System.Data.Common
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using WellnessCenterManagementSystem.Models
+@using WellnessCenterManagementSystem.Services
+@inject MembershipLifecycleService MembershipService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject TimeProvider TimeProvider
+@inject ILogger<Memberships> Logger
 
 <PageTitle>Memberships | Wellness Center</PageTitle>
 
-<h1>Memberships</h1>
+<section class="catalog-page" aria-labelledby="memberships-title">
+    <p class="eyebrow"><span></span> YOUR WELLNESS, ALL MONTH LONG</p>
+    <h1 id="memberships-title">Membership</h1>
+    <p class="catalog-intro">One simple monthly plan with group fitness access included.</p>
+
+    @if (_loading)
+    {
+        <p role="status">Loading memberships…</p>
+    }
+    else if (_loadError is not null)
+    {
+        <p class="notice notice-error" role="alert">@_loadError</p>
+    }
+    else if (_plans.Count == 0)
+    {
+        <p class="notice" role="status">There are no memberships available right now.</p>
+    }
+    else
+    {
+        @if (_subscription is not null)
+        {
+            <div class="notice membership-active" role="status">
+                <strong>Your membership is active.</strong>
+                <span>@_subscription.Membership.Name, through @_subscription.EndDate.ToString("MMMM d, yyyy").</span>
+            </div>
+        }
+
+        <div class="catalog-grid membership-grid">
+            @foreach (var plan in _plans)
+            {
+                <article class="catalog-card membership-card">
+                    <div class="catalog-card-heading">
+                        <h2>@plan.Name</h2>
+                        <span class="catalog-price">@plan.Price.ToString("C") <small>/ @plan.PriceUnit</small></span>
+                    </div>
+                    <p>@plan.Description</p>
+                    @if (_identityUserId is null)
+                    {
+                        <a class="button button-primary" href="/account/register">Create an account to activate</a>
+                    }
+                    else
+                    {
+                        <button class="button button-primary"
+                                disabled="@(_subscription is not null || _activating)"
+                                @onclick="() => ActivateAsync(plan.Id)">
+                            @(_activating ? "Activating…" : _subscription is not null ? "Membership active" : "Activate membership")
+                        </button>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_activationMessage))
+    {
+        <p class="notice @(_activationFailed ? "notice-error" : "membership-active")" role="@(_activationFailed ? "alert" : "status")">
+            @_activationMessage
+        </p>
+    }
+
+    <p class="catalog-note">Activation is for demonstration only. No payment is collected, and no card details are requested.</p>
+</section>
+
+@code {
+    private List<Membership> _plans = [];
+    private MembershipSubscription? _subscription;
+    private string? _identityUserId;
+    private string? _activationMessage;
+    private bool _activationFailed;
+    private bool _loading = true;
+    private bool _activating;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _plans = (await MembershipService.GetActivePlansAsync()).ToList();
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (authenticationState.User.Identity?.IsAuthenticated == true)
+            {
+                _identityUserId = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (_identityUserId is not null)
+                {
+                    var today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+                    _subscription = await MembershipService.GetCurrentSubscriptionAsync(_identityUserId, today);
+                }
+            }
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not load membership information.");
+            _loadError = "Membership information is temporarily unavailable.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ActivateAsync(int membershipId)
+    {
+        if (_identityUserId is null || _activating)
+        {
+            return;
+        }
+
+        _activating = true;
+        _activationMessage = null;
+        _activationFailed = false;
+        try
+        {
+            var today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+            var result = await MembershipService.ActivateAsync(_identityUserId, membershipId, today);
+            switch (result)
+            {
+                case MembershipActivationResult.Activated:
+                    _subscription = await MembershipService.GetCurrentSubscriptionAsync(_identityUserId, today);
+                    _activationMessage = $"Membership activated through {_subscription?.EndDate.ToString("MMMM d, yyyy")}. This is a demo activation; no payment was collected.";
+                    break;
+                case MembershipActivationResult.AlreadyActive:
+                    _subscription = await MembershipService.GetCurrentSubscriptionAsync(_identityUserId, today);
+                    _activationMessage = "Your account already has an active membership.";
+                    break;
+                case MembershipActivationResult.AccountNotLinked:
+                    _activationFailed = true;
+                    _activationMessage = "This account does not have a member profile linked to it.";
+                    break;
+                case MembershipActivationResult.PlanUnavailable:
+                    _activationFailed = true;
+                    _activationMessage = "That membership plan is no longer available. Refresh the page and try again.";
+                    break;
+            }
+        }
+        catch (DbUpdateException exception)
+        {
+            Logger.LogError(exception, "Could not record a simulated membership activation.");
+            _activationFailed = true;
+            _activationMessage = "The activation could not be recorded. Refresh the page and try again. No payment was collected.";
+        }
+        finally
+        {
+            _activating = false;
+        }
+    }
+}

@@ -1,5 +1,82 @@
 @page "/services"
+@rendermode InteractiveServer
+@using System.Data.Common
+@using Microsoft.EntityFrameworkCore
+@using WellnessCenterManagementSystem.Data
+@using WellnessCenterManagementSystem.Models
+@inject IDbContextFactory<ApplicationDbContext> DbContextFactory
+@inject ILogger<Services> Logger
 
 <PageTitle>Services | Wellness Center</PageTitle>
 
-<h1>Services</h1>
+<section class="catalog-page" aria-labelledby="services-title">
+    <p class="eyebrow"><span></span> WELLNESS THAT FITS YOUR LIFE</p>
+    <h1 id="services-title">Services</h1>
+    <p class="catalog-intro">Explore current group fitness options and their non-member drop-in prices.</p>
+
+    @if (_loading)
+    {
+        <p role="status">Loading services…</p>
+    }
+    else if (_loadError is not null)
+    {
+        <p class="notice notice-error" role="alert">@_loadError</p>
+    }
+    else if (_offerings.Count == 0)
+    {
+        <p class="notice" role="status">There are no services available right now.</p>
+    }
+    else
+    {
+        <div class="catalog-grid">
+            @foreach (var offering in _offerings)
+            {
+                <article class="catalog-card">
+                    <div class="catalog-card-heading">
+                        <h2>@offering.Name</h2>
+                        <span class="catalog-price">@offering.Price.ToString("C") <small>/ @offering.PriceUnit</small></span>
+                    </div>
+                    <p>@offering.Description</p>
+                    @if (offering.IncludedWithMembership)
+                    {
+                        <span class="included-label">Included with monthly membership</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(offering.OperatingHours))
+                    {
+                        <p class="catalog-detail">Hours: @offering.OperatingHours</p>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    <p class="catalog-note">Drop-in prices are for non-members. Group fitness access is included with an active monthly membership.</p>
+</section>
+
+@code {
+    private List<ServiceOffering> _offerings = [];
+    private bool _loading = true;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+            _offerings = await dbContext.ServiceOfferings
+                .AsNoTracking()
+                .Where(offering => offering.IsActive)
+                .OrderBy(offering => offering.Name)
+                .ToListAsync();
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not load the service catalog.");
+            _loadError = "The service catalog is temporarily unavailable.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
