@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using WellnessCenterManagementSystem.Models;
 
 namespace WellnessCenterManagementSystem.Data;
 
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options)
@@ -18,6 +19,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<ClassOrEvent> ClassOrEvents => Set<ClassOrEvent>();
+    public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,6 +28,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<ServiceOffering>(entity =>
         {
             entity.HasKey(offering => offering.Id);
+            entity.HasIndex(offering => offering.Name).IsUnique();
             entity.Property(offering => offering.Name)
                 .IsRequired()
                 .HasMaxLength(100);
@@ -37,12 +40,11 @@ public class ApplicationDbContext : DbContext
             entity.Property(offering => offering.PriceUnit)
                 .IsRequired()
                 .HasMaxLength(20);
-            entity.Property(offering => offering.DurationMinutes)
-                .IsRequired();
             entity.Property(offering => offering.OperatingHours)
-                .IsRequired()
                 .HasMaxLength(500);
             entity.Property(offering => offering.RequiresMembership)
+                .IsRequired();
+            entity.Property(offering => offering.IncludedWithMembership)
                 .IsRequired();
             entity.Property(offering => offering.IsActive)
                 .IsRequired();
@@ -51,6 +53,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Membership>(entity =>
         {
             entity.HasKey(membership => membership.Id);
+            entity.HasIndex(membership => membership.Name).IsUnique();
             entity.Property(membership => membership.Name)
                 .IsRequired()
                 .HasMaxLength(100);
@@ -59,6 +62,11 @@ public class ApplicationDbContext : DbContext
             entity.Property(membership => membership.PriceUnit)
                 .IsRequired()
                 .HasMaxLength(20);
+            entity.Property(membership => membership.Description)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(membership => membership.IsActive)
+                .IsRequired();
         });
 
         modelBuilder.Entity<Member>(entity =>
@@ -70,9 +78,37 @@ public class ApplicationDbContext : DbContext
             entity.Property(member => member.Email)
                 .IsRequired()
                 .HasMaxLength(254);
+            entity.HasIndex(member => member.IdentityUserId).IsUnique();
+            entity.Property(member => member.IdentityUserId)
+                .HasMaxLength(450);
             entity.HasOne(member => member.Membership)
                 .WithMany(membership => membership.Members)
-                .HasForeignKey(member => member.MembershipId);
+                .HasForeignKey(member => member.MembershipId)
+                .IsRequired(false);
+            entity.HasOne(member => member.IdentityUser)
+                .WithOne(user => user.Member)
+                .HasForeignKey<Member>(member => member.IdentityUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MembershipSubscription>(entity =>
+        {
+            entity.HasKey(subscription => subscription.Id);
+            entity.Property(subscription => subscription.Status)
+                .HasConversion<string>()
+                .IsRequired()
+                .HasMaxLength(24);
+            entity.HasIndex(subscription => subscription.MemberId)
+                .IsUnique()
+                .HasFilter("\"Status\" = 'Active'");
+            entity.HasOne(subscription => subscription.Member)
+                .WithMany(member => member.MembershipSubscriptions)
+                .HasForeignKey(subscription => subscription.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(subscription => subscription.Membership)
+                .WithMany(membership => membership.Subscriptions)
+                .HasForeignKey(subscription => subscription.MembershipId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Appointment>(entity =>
