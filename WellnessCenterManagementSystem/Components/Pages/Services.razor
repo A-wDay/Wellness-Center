@@ -1,5 +1,80 @@
+@using Microsoft.EntityFrameworkCore
+@using WellnessCenterManagementSystem.Data
+@using WellnessCenterManagementSystem.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
 @page "/services"
 
 <PageTitle>Services | Wellness Center</PageTitle>
 
-<h1>Services</h1>
+<section class="services-page" aria-labelledby="services-title">
+    <header class="services-heading">
+        <p class="services-eyebrow"><span aria-hidden="true"></span> WELLNESS, AT YOUR PACE</p>
+        <h1 id="services-title">Explore our <em>services.</em></h1>
+        <p class="services-intro">
+            Find the right support for your wellbeing, from everyday access to personalized care.
+        </p>
+    </header>
+
+    @if (services.Count == 0)
+    {
+        <p class="services-empty">No services are currently available.</p>
+    }
+    else
+    {
+        <div class="services-table-wrap" role="region" aria-label="Available services" tabindex="0">
+            <table class="services-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Duration</th>
+                        <th scope="col">Operating hours</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var service in services)
+                    {
+                        <tr>
+                            <th scope="row" class="service-name">@service.Name</th>
+                            <td class="service-description">@service.Description</td>
+                            <td>
+                                <span class="service-price">@service.Price.ToString("C")</span>
+                                <span class="service-price-unit">@service.PriceUnit</span>
+                            </td>
+                            <td>
+                                @if (service.DurationMinutes > 0)
+                                {
+                                    <span>@service.DurationMinutes min</span>
+                                }
+                                else
+                                {
+                                    <span>Flexible access</span>
+                                }
+                            </td>
+                            <td class="service-hours">@service.OperatingHours</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code 
+{
+    private List<ServiceOffering> services = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+
+        services = await context.ServiceOfferings
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name)
+            .ToListAsync();
+    }
+
+
+}

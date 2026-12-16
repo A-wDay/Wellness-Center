@@ -1,0 +1,153 @@
+.services-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 38px 0 48px;
+}
+
+.services-heading {
+    max-width: 680px;
+    margin: 0 auto 38px;
+    text-align: center;
+}
+
+.services-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin: 0 0 17px;
+    color: #647d70;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.services-eyebrow span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #b68b65;
+}
+
+.services-heading h1 {
+    margin: 0;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(42px, 6vw, 68px);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+}
+
+.services-heading h1 em {
+    color: #668574;
+    font-weight: 400;
+}
+
+.services-intro {
+    max-width: 530px;
+    margin: 18px auto 0;
+    color: #65756d;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.services-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e6e9e1;
+    border-radius: 16px;
+    background: #fffefa;
+    box-shadow: 0 12px 32px rgba(32, 59, 53, 0.055);
+}
+
+.services-table-wrap:focus-visible {
+    outline: 3px solid #91ad91;
+    outline-offset: 3px;
+}
+
+.services-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: collapse;
+    color: #52665e;
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: left;
+}
+
+.services-table th,
+.services-table td {
+    padding: 18px 20px;
+    border-bottom: 1px solid #edf0e9;
+    vertical-align: top;
+}
+
+.services-table thead th {
+    background: #f3f4ed;
+    color: #315d50;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.services-table tbody tr:last-child th,
+.services-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.services-table tbody tr:hover {
+    background: #fbfcf8;
+}
+
+.services-table .service-name {
+    min-width: 150px;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.service-description {
+    min-width: 260px;
+}
+
+.service-price {
+    display: block;
+    color: #315d50;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.service-price-unit {
+    display: block;
+    margin-top: 2px;
+    color: #728378;
+    font-size: 12px;
+}
+
+.service-hours {
+    min-width: 190px;
+}
+
+.services-empty {
+    margin: 0;
+    padding: 28px;
+    border: 1px solid #e6e9e1;
+    border-radius: 16px;
+    background: #fffefa;
+    color: #65756d;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .services-page {
+        padding-top: 14px;
+    }
+
+    .services-heading {
+        margin-bottom: 30px;
+    }
+}
