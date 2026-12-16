@@ -1,0 +1,215 @@
+.membership-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 38px 0 48px;
+}
+
+.membership-heading {
+    max-width: 680px;
+    margin: 0 auto 42px;
+    text-align: center;
+}
+
+.membership-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin: 0 0 17px;
+    color: #647d70;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.membership-eyebrow span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #b68b65;
+}
+
+.membership-heading h1 {
+    margin: 0;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(42px, 6vw, 68px);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+}
+
+.membership-heading h1 em {
+    color: #668574;
+    font-weight: 400;
+}
+
+.membership-intro {
+    max-width: 530px;
+    margin: 18px auto 0;
+    color: #65756d;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.membership-card {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr);
+    overflow: hidden;
+    border: 1px solid #e6e9e1;
+    border-radius: 20px;
+    background: #fffefa;
+    box-shadow: 0 12px 32px rgba(32, 59, 53, 0.055);
+}
+
+.plan-summary {
+    padding: clamp(28px, 5vw, 46px);
+    background: #f3f4ed;
+}
+
+.plan-label {
+    margin: 0 0 12px;
+    color: #728378;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+}
+
+.plan-summary h2 {
+    margin: 0;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 29px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+}
+
+.plan-description {
+    margin: 14px 0 28px;
+    color: #65756d;
+    font-size: 14px;
+    line-height: 1.75;
+}
+
+.plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    color: #315d50;
+}
+
+.price-amount {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 48px;
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1;
+}
+
+.price-period {
+    color: #65756d;
+    font-size: 14px;
+}
+
+.plan-benefits {
+    display: grid;
+    gap: 28px;
+    padding: clamp(28px, 5vw, 46px);
+}
+
+.benefit-group h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.benefit-group h3 span {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: #e6eee4;
+    color: #315d50;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.benefit-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+    margin: 19px 0 0;
+    padding: 0;
+    color: #52665e;
+    font-size: 13px;
+    line-height: 1.5;
+    list-style: none;
+}
+
+.benefit-list li {
+    position: relative;
+    padding-left: 17px;
+}
+
+.benefit-list li::before {
+    position: absolute;
+    top: 0.55em;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #91ad91;
+    content: "";
+}
+
+.paid-benefits {
+    border-top: 1px solid #edf0e9;
+    padding-top: 25px;
+}
+
+.paid-benefits h3 span {
+    background: #f3eadf;
+    color: #8a694d;
+}
+
+.paid-benefits > p {
+    margin: 11px 0 0;
+    color: #65756d;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+    .membership-page {
+        padding-top: 14px;
+    }
+
+    .membership-heading {
+        margin-bottom: 30px;
+    }
+
+    .membership-card {
+        grid-template-columns: 1fr;
+    }
+
+    .plan-summary,
+    .plan-benefits {
+        padding: 28px;
+    }
+}
+
+@media (max-width: 440px) {
+    .benefit-list {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}

@@ -1,10 +1,14 @@
 {
   "version": 2,
-  "dgSpecHash": "8uuY6p7IlLk=",
+  "dgSpecHash": "wi3jCekswcw=",
   "success": true,
-  "projectFilePath": "C:\\Users\\awday\\source\\repos\\Wellness-Center\\WellnessCenterManagementSystem\\WellnessCenterManagementSystem.csproj",
+  "projectFilePath": "C:\\Users\\awday\\OneDrive\\SoftwareDev\\repository\\WellnessCenter\\WellnessCenterManagementSystem\\WellnessCenterManagementSystem.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\awday\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.12\\microsoft.aspnetcore.app.internal.assets.10.0.12.nupkg.sha512"
+    "C:\\Users\\awday\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.16\\microsoft.aspnetcore.app.internal.assets.10.0.16.nupkg.sha512",
+    "C:\\Users\\awday\\.nuget\\packages\\microsoft.entityframeworkcore\\10.0.16\\microsoft.entityframeworkcore.10.0.16.nupkg.sha512",
+    "C:\\Users\\awday\\.nuget\\packages\\microsoft.entityframeworkcore.abstractions\\10.0.16\\microsoft.entityframeworkcore.abstractions.10.0.16.nupkg.sha512",
+    "C:\\Users\\awday\\.nuget\\packages\\microsoft.entityframeworkcore.analyzers\\10.0.16\\microsoft.entityframeworkcore.analyzers.10.0.16.nupkg.sha512",
+    "C:\\Users\\awday\\.nuget\\packages\\microsoft.entityframeworkcore.tools\\11.0.1\\microsoft.entityframeworkcore.tools.11.0.1.nupkg.sha512"
   ],
   "logs": []
 }

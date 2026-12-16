@@ -18,3 +18,4 @@ obj/
 ################################################################################
 *.user
 *.suo
+/WellnessCenterManagementSystem/obj/Debug/net10.0/rpswa.dswa.cache.json
