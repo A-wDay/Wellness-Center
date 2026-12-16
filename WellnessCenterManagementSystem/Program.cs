@@ -43,6 +43,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddDefaultTokenProviders();
 builder.Services.AddScoped<DatabaseInitializer>();
 builder.Services.AddScoped<MembershipLifecycleService>();
+builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<ClassRegistrationService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();

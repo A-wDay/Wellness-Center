@@ -1,0 +1,323 @@
+@page "/appointments"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@using System.Data.Common
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using WellnessCenterManagementSystem.Data
+@using WellnessCenterManagementSystem.Models
+@using WellnessCenterManagementSystem.Services
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IDbContextFactory<ApplicationDbContext> DbContextFactory
+@inject AppointmentService AppointmentService
+@inject TimeProvider TimeProvider
+@inject ILogger<Appointments> Logger
+
+<PageTitle>Appointments | Wellness Center</PageTitle>
+
+<section class="catalog-page booking-page" aria-labelledby="appointments-title">
+    <p class="eyebrow"><span></span> MAKE TIME FOR YOUR WELLNESS</p>
+    <h1 id="appointments-title">Appointments</h1>
+    <p class="catalog-intro">Choose an available service, instructor, and future start time. We check for schedule conflicts before saving.</p>
+
+    @if (_loading)
+    {
+        <p role="status">Loading appointment options…</p>
+    }
+    else if (_loadError is not null)
+    {
+        <p class="notice notice-error" role="alert">@_loadError</p>
+    }
+    else if (_identityUserId is null)
+    {
+        <div class="notice">
+            <p>Sign in with your member account to book and manage appointments.</p>
+            <a class="button button-primary" href="/account/login">Sign in</a>
+        </div>
+    }
+    else
+    {
+        <div class="booking-grid">
+            <section class="catalog-card" aria-labelledby="book-appointment-title">
+                <h2 id="book-appointment-title">Book an appointment</h2>
+                @if (_offerings.Count == 0 || _employees.Count == 0)
+                {
+                    <p class="notice" role="status">
+                        @(_offerings.Count == 0
+                            ? "There are no bookable services available right now."
+                            : "There are no active instructors available right now.")
+                    </p>
+                }
+                else
+                {
+                    <EditForm Model="_form" OnValidSubmit="BookAsync" FormName="appointment-booking">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+                        <label for="service-offering">Service</label>
+                        <InputSelect id="service-offering" class="form-control" @bind-Value="_form.ServiceOfferingId">
+                            <option value="0">Choose a service</option>
+                            @foreach (var offering in _offerings)
+                            {
+                                <option value="@offering.Id">
+                                    @offering.Name — @offering.Price.ToString("C") / @offering.PriceUnit, @offering.DurationMinutes min
+                                    @if (offering.RequiresMembership)
+                                    {
+                                        <text> · Active membership required</text>
+                                    }
+                                    else if (offering.IncludedWithMembership)
+                                    {
+                                        <text> · Included with membership; drop-in rate applies</text>
+                                    }
+                                </option>
+                            }
+                        </InputSelect>
+                        @if (_offerings.FirstOrDefault(offering => offering.Id == _form.ServiceOfferingId) is { OperatingHours: not null } selectedOffering)
+                        {
+                            <p class="form-help">Listed hours for @selectedOffering.Name: @selectedOffering.OperatingHours. Hours are descriptive and are not checked as a schedule.</p>
+                        }
+
+                        <label for="appointment-employee">Instructor</label>
+                        <InputSelect id="appointment-employee" class="form-control" @bind-Value="_form.EmployeeId">
+                            <option value="0">Choose an instructor</option>
+                            @foreach (var employee in _employees)
+                            {
+                                <option value="@employee.Id">@employee.Name — @employee.Role</option>
+                            }
+                        </InputSelect>
+
+                        <label for="appointment-start">Start time</label>
+                        <InputDate id="appointment-start"
+                                   class="form-control"
+                                   Type="InputDateType.DateTimeLocal"
+                                   @bind-Value="_form.StartsAt" />
+                        <ValidationMessage For="@(() => _form.StartsAt)" />
+
+                        <button class="button button-primary"
+                                type="submit"
+                                disabled="@_saving">
+                            @(_saving ? "Booking…" : "Book appointment")
+                        </button>
+                        <p class="form-help">Appointments use the center's local time. No payment is collected in this demo.</p>
+                    </EditForm>
+                }
+
+                @if (_feedback is not null)
+                {
+                    <p class="notice @(_feedbackIsError ? "notice-error" : "membership-active")"
+                       role="@(_feedbackIsError ? "alert" : "status")">
+                        @_feedback
+                    </p>
+                }
+            </section>
+
+            <section class="catalog-card" aria-labelledby="appointment-history-title">
+                <h2 id="appointment-history-title">Your appointments</h2>
+                @if (_appointments.Count == 0)
+                {
+                    <p class="notice" role="status">You have no appointments yet. Book one here when you’re ready.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="booking-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Service</th>
+                                    <th scope="col">Instructor</th>
+                                    <th scope="col">Start time</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var appointment in _appointments)
+                                {
+                                    <tr>
+                                        <td>@appointment.ServiceOffering.Name</td>
+                                        <td>@appointment.Employee.Name</td>
+                                        <td>@appointment.StartsAt.ToString("ddd, MMM d, yyyy h:mm tt")</td>
+                                        <td>@appointment.Status</td>
+                                        <td>
+                                            @if (appointment.Status == "Booked" &&
+                                                 appointment.StartsAt > TimeProvider.GetLocalNow().DateTime)
+                                            {
+                                                <button class="button button-secondary button-small"
+                                                        type="button"
+                                                        disabled="@_saving"
+                                                        @onclick="() => CancelAsync(appointment.Id)">
+                                                    Cancel
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</section>
+
+@code {
+    private readonly BookingForm _form = new();
+    private List<ServiceOffering> _offerings = [];
+    private List<Employee> _employees = [];
+    private IReadOnlyList<Appointment> _appointments = [];
+    private string? _identityUserId;
+    private string? _loadError;
+    private string? _feedback;
+    private bool _feedbackIsError;
+    private bool _loading = true;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (authenticationState.User.Identity?.IsAuthenticated == true)
+            {
+                _identityUserId = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            }
+
+            if (_identityUserId is not null)
+            {
+                await LoadBookingOptionsAsync();
+                _appointments = await AppointmentService.GetAppointmentsAsync(_identityUserId);
+            }
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not load appointment options.");
+            _loadError = "Appointment information is temporarily unavailable.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadBookingOptionsAsync()
+    {
+        await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+        _offerings = await dbContext.ServiceOfferings
+            .AsNoTracking()
+            .Where(offering =>
+                offering.IsActive &&
+                offering.IsAppointmentBookable &&
+                offering.DurationMinutes.HasValue &&
+                offering.DurationMinutes.Value > 0)
+            .OrderBy(offering => offering.Name)
+            .ToListAsync();
+        _employees = await dbContext.Employees
+            .AsNoTracking()
+            .Where(employee => employee.Status.ToLower() == "active")
+            .OrderBy(employee => employee.Name)
+            .ToListAsync();
+        _form.StartsAt = TimeProvider.GetLocalNow().DateTime.Date.AddDays(1).AddHours(10);
+    }
+
+    private async Task BookAsync()
+    {
+        if (_identityUserId is null || _saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _feedback = null;
+        _feedbackIsError = false;
+        try
+        {
+            var result = await AppointmentService.BookAsync(
+                _identityUserId,
+                _form.ServiceOfferingId,
+                _form.EmployeeId,
+                _form.StartsAt);
+            _feedback = result switch
+            {
+                AppointmentBookingResult.Booked => "Your appointment is booked. No payment was collected.",
+                AppointmentBookingResult.AccountNotLinked => "This sign-in does not have a linked member profile.",
+                AppointmentBookingResult.ServiceUnavailable => "That service is no longer available for booking.",
+                AppointmentBookingResult.EmployeeUnavailable => "That instructor is no longer available.",
+                AppointmentBookingResult.InvalidStartTime => "Choose a start time in the future.",
+                AppointmentBookingResult.MembershipRequired => "An active membership is required for this service on the appointment date.",
+                AppointmentBookingResult.MemberConflict => "You already have an appointment during that time.",
+                AppointmentBookingResult.EmployeeConflict => "That instructor already has an appointment during that time.",
+                _ => "The appointment could not be booked."
+            };
+            _feedbackIsError = result != AppointmentBookingResult.Booked;
+            _appointments = await AppointmentService.GetAppointmentsAsync(_identityUserId);
+        }
+        catch (DbUpdateException exception)
+        {
+            Logger.LogError(exception, "Could not save an appointment.");
+            _feedback = "The appointment could not be saved. Please try again.";
+            _feedbackIsError = true;
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not save an appointment.");
+            _feedback = "Appointment booking is temporarily unavailable.";
+            _feedbackIsError = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task CancelAsync(int appointmentId)
+    {
+        if (_identityUserId is null || _saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _feedback = null;
+        try
+        {
+            var result = await AppointmentService.CancelAsync(_identityUserId, appointmentId);
+            _feedback = result switch
+            {
+                AppointmentCancellationResult.Cancelled => "Your appointment was cancelled.",
+                AppointmentCancellationResult.AlreadyStarted => "Appointments that have already started can’t be cancelled online.",
+                _ => "That appointment could not be found or is no longer cancellable."
+            };
+            _feedbackIsError = result != AppointmentCancellationResult.Cancelled;
+            _appointments = await AppointmentService.GetAppointmentsAsync(_identityUserId);
+        }
+        catch (DbUpdateException exception)
+        {
+            Logger.LogError(exception, "Could not cancel an appointment.");
+            _feedback = "The appointment could not be cancelled. Please try again.";
+            _feedbackIsError = true;
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not cancel an appointment.");
+            _feedback = "Appointment cancellation is temporarily unavailable.";
+            _feedbackIsError = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class BookingForm
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Choose a service.")]
+        public int ServiceOfferingId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Choose an instructor.")]
+        public int EmployeeId { get; set; }
+
+        [Required]
+        public DateTime StartsAt { get; set; }
+    }
+}

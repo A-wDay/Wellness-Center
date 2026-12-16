@@ -11,6 +11,7 @@ public class ServiceOffering
     public string? OperatingHours { get; set; }
     public bool RequiresMembership { get; set; }
     public bool IncludedWithMembership { get; set; }
+    public bool IsAppointmentBookable { get; set; }
     public bool IsActive { get; set; } = true;
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

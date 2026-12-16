@@ -26,6 +26,7 @@ public sealed class MembershipAndCatalogTests : IAsyncLifetime
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
         services.AddScoped<DatabaseInitializer>();
+        services.AddSingleton(TimeProvider.System);
 
         _serviceProvider = services.BuildServiceProvider();
         await using var scope = _serviceProvider.CreateAsyncScope();
@@ -59,26 +60,38 @@ public sealed class MembershipAndCatalogTests : IAsyncLifetime
         Assert.Equal("Monthly Membership", membership.Name);
         Assert.Equal(40m, membership.Price);
         Assert.Equal("month", membership.PriceUnit);
-        Assert.Collection(
+        Assert.Equal(1, await dbContext.Employees.CountAsync());
+        Assert.Equal(1, await dbContext.Facilities.CountAsync());
+        var demoActivities = await dbContext.ClassOrEvents
+            .OrderBy(activity => activity.StartsAt)
+            .ToListAsync();
+        Assert.Equal(2, demoActivities.Count);
+        Assert.Equal("Yoga Basics", demoActivities[0].Name);
+        Assert.Equal("Pilates Fundamentals", demoActivities[1].Name);
+        Assert.All(demoActivities, activity => Assert.False(activity.RequiresMembership));
+        Assert.Equal(3, services.Count);
+        var pilates = Assert.Single(services, offering => offering.Name == "Pilates");
+        Assert.Equal(15m, pilates.Price);
+        Assert.Equal("class", pilates.PriceUnit);
+        Assert.Equal(60, pilates.DurationMinutes);
+        Assert.Equal("Monday-Saturday, 9 AM-6 PM", pilates.OperatingHours);
+        Assert.True(pilates.IncludedWithMembership);
+        Assert.False(pilates.IsAppointmentBookable);
+
+        var yoga = Assert.Single(services, offering => offering.Name == "Yoga");
+        Assert.Equal(10m, yoga.Price);
+        Assert.Equal("session", yoga.PriceUnit);
+        Assert.Equal(60, yoga.DurationMinutes);
+        Assert.Equal("Monday-Saturday, 9 AM-6 PM", yoga.OperatingHours);
+        Assert.True(yoga.IncludedWithMembership);
+        Assert.False(yoga.IsAppointmentBookable);
+
+        var personalTraining = Assert.Single(
             services,
-            pilates =>
-            {
-                Assert.Equal("Pilates", pilates.Name);
-                Assert.Equal(15m, pilates.Price);
-                Assert.Equal("class", pilates.PriceUnit);
-                Assert.Equal(60, pilates.DurationMinutes);
-                Assert.Equal("Monday-Saturday, 9 AM-6 PM", pilates.OperatingHours);
-                Assert.True(pilates.IncludedWithMembership);
-            },
-            yoga =>
-            {
-                Assert.Equal("Yoga", yoga.Name);
-                Assert.Equal(10m, yoga.Price);
-                Assert.Equal("session", yoga.PriceUnit);
-                Assert.Equal(60, yoga.DurationMinutes);
-                Assert.Equal("Monday-Saturday, 9 AM-6 PM", yoga.OperatingHours);
-                Assert.True(yoga.IncludedWithMembership);
-            });
+            offering => offering.Name == "Personal Training");
+        Assert.Equal(30m, personalTraining.Price);
+        Assert.Equal("session", personalTraining.PriceUnit);
+        Assert.True(personalTraining.IsAppointmentBookable);
 
         await using var roleScope = _serviceProvider.CreateAsyncScope();
         var roleManager = roleScope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();

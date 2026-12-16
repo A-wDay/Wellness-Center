@@ -13,4 +13,6 @@ public class ClassOrEvent
     public DateTime EndsAt { get; set; }
     public int Capacity { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool RequiresMembership { get; set; }
+    public ICollection<ClassRegistration> Registrations { get; set; } = new List<ClassRegistration>();
 }

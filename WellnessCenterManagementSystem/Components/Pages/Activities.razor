@@ -1,0 +1,225 @@
+@page "/activities"
+@rendermode InteractiveServer
+@using System.Data.Common
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using WellnessCenterManagementSystem.Services
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ClassRegistrationService RegistrationService
+@inject ILogger<Activities> Logger
+
+<PageTitle>Classes &amp; events | Wellness Center</PageTitle>
+
+<section class="catalog-page" aria-labelledby="activities-title">
+    <p class="eyebrow"><span></span> FIND YOUR NEXT CLASS</p>
+    <h1 id="activities-title">Classes &amp; events</h1>
+    <p class="catalog-intro">Browse upcoming activities, check open places, and manage your registrations.</p>
+
+    @if (_loading)
+    {
+        <p role="status">Loading classes and events…</p>
+    }
+    else if (_loadError is not null)
+    {
+        <p class="notice notice-error" role="alert">@_loadError</p>
+    }
+    else if (_activities.Count == 0)
+    {
+        <p class="notice" role="status">There are no upcoming classes or events right now.</p>
+    }
+    else
+    {
+        @if (_feedback is not null)
+        {
+            <p class="notice @(_feedbackIsError ? "notice-error" : "membership-active")"
+               role="@(_feedbackIsError ? "alert" : "status")">
+                @_feedback
+            </p>
+        }
+
+        <div class="catalog-grid">
+            @foreach (var item in _activities)
+            {
+                <article class="catalog-card activity-card">
+                    <div class="catalog-card-heading">
+                        <h2>@item.Activity.Name</h2>
+                        <span class="activity-type">@item.Activity.ActivityType</span>
+                    </div>
+                    <p>@item.Activity.StartsAt.ToString("dddd, MMMM d, yyyy · h:mm tt")</p>
+                    <p class="catalog-detail">
+                        Instructor: @item.Activity.Employee.Name
+                        <span aria-hidden="true"> · </span>
+                        Location: @item.Activity.Facility.Name
+                    </p>
+                    <p class="catalog-detail">
+                        @item.RemainingCapacity of @item.Capacity places remaining
+                        @if (item.Activity.RequiresMembership)
+                        {
+                            <span> · Active membership required</span>
+                        }
+                    </p>
+
+                    @if (item.RegistrationId is not null)
+                    {
+                        <div class="activity-actions">
+                            <span class="included-label">You’re registered</span>
+                            <button class="button button-secondary button-small"
+                                    type="button"
+                                    disabled="@_saving"
+                                    @onclick="() => CancelAsync(item.RegistrationId.Value)">
+                                Cancel registration
+                            </button>
+                        </div>
+                    }
+                    else if (_identityUserId is null)
+                    {
+                        <a class="button button-primary" href="/account/login">Sign in to register</a>
+                    }
+                    else if (item.RemainingCapacity == 0)
+                    {
+                        <span class="activity-full" role="status">This activity is full</span>
+                    }
+                    else if (item.Activity.RequiresMembership && !item.HasRequiredMembership)
+                    {
+                        <div class="activity-actions">
+                            <span class="form-help">An active membership is required for this activity.</span>
+                            <a class="text-link" href="/membership">View membership</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="button button-primary"
+                                type="button"
+                                disabled="@_saving"
+                                @onclick="() => RegisterAsync(item.Activity.Id)">
+                            Register
+                        </button>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    <p class="catalog-note">Group fitness is included with an active monthly membership. Non-member drop-ins are $10 for Yoga and $15 for Pilates; these demo registrations do not collect payment.</p>
+</section>
+
+@code {
+    private IReadOnlyList<UpcomingActivity> _activities = [];
+    private string? _identityUserId;
+    private string? _loadError;
+    private string? _feedback;
+    private bool _feedbackIsError;
+    private bool _loading = true;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (authenticationState.User.Identity?.IsAuthenticated == true)
+            {
+                _identityUserId = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            }
+
+            await RefreshActivitiesAsync();
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not load upcoming classes and events.");
+            _loadError = "Classes and events are temporarily unavailable.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task RefreshActivitiesAsync()
+    {
+        _activities = await RegistrationService.GetUpcomingAsync(_identityUserId);
+    }
+
+    private async Task RegisterAsync(int activityId)
+    {
+        if (_identityUserId is null || _saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _feedback = null;
+        try
+        {
+            var result = await RegistrationService.RegisterAsync(_identityUserId, activityId);
+            _feedback = result switch
+            {
+                ClassRegistrationResult.Registered => "You’re registered. No payment was collected.",
+                ClassRegistrationResult.AccountNotLinked => "This sign-in does not have a linked member profile.",
+                ClassRegistrationResult.ActivityUnavailable => "That activity is no longer available for registration.",
+                ClassRegistrationResult.MembershipRequired => "An active membership is required for this activity.",
+                ClassRegistrationResult.AlreadyRegistered => "You’re already registered for this activity.",
+                ClassRegistrationResult.Full => "This activity has reached capacity.",
+                _ => "Your registration could not be completed."
+            };
+            _feedbackIsError = result != ClassRegistrationResult.Registered;
+            await RefreshActivitiesAsync();
+        }
+        catch (DbUpdateException exception)
+        {
+            Logger.LogError(exception, "Could not save a class or event registration.");
+            _feedback = "Your registration could not be saved. Please try again.";
+            _feedbackIsError = true;
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not save a class or event registration.");
+            _feedback = "Registration is temporarily unavailable.";
+            _feedbackIsError = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task CancelAsync(int registrationId)
+    {
+        if (_identityUserId is null || _saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _feedback = null;
+        try
+        {
+            var result = await RegistrationService.CancelAsync(_identityUserId, registrationId);
+            _feedback = result switch
+            {
+                ClassRegistrationCancellationResult.Cancelled => "Your registration was cancelled.",
+                ClassRegistrationCancellationResult.AlreadyStarted => "Registrations for activities that have started can’t be cancelled online.",
+                _ => "That registration could not be found or is no longer cancellable."
+            };
+            _feedbackIsError = result != ClassRegistrationCancellationResult.Cancelled;
+            await RefreshActivitiesAsync();
+        }
+        catch (DbUpdateException exception)
+        {
+            Logger.LogError(exception, "Could not cancel a class or event registration.");
+            _feedback = "Your registration could not be cancelled. Please try again.";
+            _feedbackIsError = true;
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not cancel a class or event registration.");
+            _feedback = "Registration cancellation is temporarily unavailable.";
+            _feedbackIsError = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

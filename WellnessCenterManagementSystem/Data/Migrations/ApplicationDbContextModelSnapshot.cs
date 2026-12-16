@@ -283,6 +283,9 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("RequiresMembership")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("StartsAt")
                         .HasColumnType("TEXT");
 
@@ -298,6 +301,37 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.HasIndex("FacilityId");
 
                     b.ToTable("ClassOrEvents");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClassRegistration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClassOrEventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassOrEventId");
+
+                    b.HasIndex("MemberId", "ClassOrEventId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Registered'");
+
+                    b.ToTable("ClassRegistrations");
                 });
 
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Employee", b =>
@@ -483,6 +517,9 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsAppointmentBookable")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -609,6 +646,25 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Navigation("Facility");
                 });
 
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClassRegistration", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.ClassOrEvent", "ClassOrEvent")
+                        .WithMany("Registrations")
+                        .HasForeignKey("ClassOrEventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.Member", "Member")
+                        .WithMany("ClassRegistrations")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClassOrEvent");
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Member", b =>
                 {
                     b.HasOne("WellnessCenterManagementSystem.Models.ApplicationUser", "IdentityUser")
@@ -649,6 +705,11 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Navigation("Member");
                 });
 
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClassOrEvent", b =>
+                {
+                    b.Navigation("Registrations");
+                });
+
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Employee", b =>
                 {
                     b.Navigation("Appointments");
@@ -664,6 +725,8 @@ namespace WellnessCenterManagementSystem.Data.Migrations
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Member", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("ClassRegistrations");
 
                     b.Navigation("MembershipSubscriptions");
                 });

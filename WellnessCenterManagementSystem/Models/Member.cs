@@ -11,4 +11,5 @@ public class Member
     public Membership? Membership { get; set; }
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
     public ICollection<MembershipSubscription> MembershipSubscriptions { get; set; } = new List<MembershipSubscription>();
+    public ICollection<ClassRegistration> ClassRegistrations { get; set; } = new List<ClassRegistration>();
 }

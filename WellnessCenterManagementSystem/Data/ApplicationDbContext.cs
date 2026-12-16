@@ -20,6 +20,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<ClassOrEvent> ClassOrEvents => Set<ClassOrEvent>();
     public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
+    public DbSet<ClassRegistration> ClassRegistrations => Set<ClassRegistration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +46,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(offering => offering.RequiresMembership)
                 .IsRequired();
             entity.Property(offering => offering.IncludedWithMembership)
+                .IsRequired();
+            entity.Property(offering => offering.IsAppointmentBookable)
                 .IsRequired();
             entity.Property(offering => offering.IsActive)
                 .IsRequired();
@@ -189,6 +192,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(activity => activity.Status)
                 .IsRequired()
                 .HasMaxLength(32);
+            entity.Property(activity => activity.RequiresMembership)
+                .IsRequired();
             entity.HasOne(activity => activity.Employee)
                 .WithMany(employee => employee.ClassOrEvents)
                 .HasForeignKey(activity => activity.EmployeeId)
@@ -197,6 +202,31 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(facility => facility.ClassOrEvents)
                 .HasForeignKey(activity => activity.FacilityId)
                 .IsRequired();
+        });
+
+        modelBuilder.Entity<ClassRegistration>(entity =>
+        {
+            entity.HasKey(registration => registration.Id);
+            entity.Property(registration => registration.RegisteredAt)
+                .IsRequired();
+            entity.Property(registration => registration.Status)
+                .IsRequired()
+                .HasMaxLength(24);
+            entity.HasIndex(registration => new
+                {
+                    registration.MemberId,
+                    registration.ClassOrEventId
+                })
+                .IsUnique()
+                .HasFilter("\"Status\" = 'Registered'");
+            entity.HasOne(registration => registration.Member)
+                .WithMany(member => member.ClassRegistrations)
+                .HasForeignKey(registration => registration.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(registration => registration.ClassOrEvent)
+                .WithMany(activity => activity.Registrations)
+                .HasForeignKey(registration => registration.ClassOrEventId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
