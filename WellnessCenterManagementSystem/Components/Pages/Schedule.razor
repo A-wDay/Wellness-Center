@@ -21,7 +21,7 @@
         <p class="notice notice-error" role="alert">@_loadError</p>
     }
     else{
-        <h3 align="center"  style=" align=center width: 50%; color: white; background-color: #315D50;"> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()</h3>
+        <h3 align="center" style="  align=center width: 50%; color: black;"> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()</h3>
     <table align="center" cellspacing="21" cellpadding="21">
         <thead>
             <tr>
@@ -45,6 +45,16 @@
            
                 <td>
                     @GetCurrentDay(i+1).Day
+                    @foreach(var offerings in _offerings)
+                    {
+                        @foreach(var appointment in _Appointments)
+                        {
+                            if(appointment.ServiceOfferingId == offerings.Id && appointment.StartsAt.Date == GetCurrentDay(i+1).Date)
+                            {
+                                <p>@offerings.Name</p>
+                            }
+                        }
+                    }
                 </td>
                 <tr></tr>
             
