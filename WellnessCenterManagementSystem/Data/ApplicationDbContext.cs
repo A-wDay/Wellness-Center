@@ -51,6 +51,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(x => x.GuardianName).IsRequired().HasMaxLength(100);
             entity.Property(x => x.GuardianPhone).IsRequired().HasMaxLength(30);
             entity.HasIndex(x => x.FullName);
+            entity.HasOne(x => x.GuardianMember).WithMany()
+                .HasForeignKey(x => x.GuardianMemberId).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(x => x.GuardianMemberId).IsConcurrencyToken();
+            entity.HasIndex(x => new { x.GuardianMemberId, x.DateOfBirth, x.NameKey })
+                .IsUnique().HasFilter("\"GuardianMemberId\" IS NOT NULL");
         });
         modelBuilder.Entity<AuthorizedPickupPerson>(entity =>
         {
