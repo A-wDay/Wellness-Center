@@ -1,0 +1,71 @@
+@page "/records"
+@model WellnessCenterManagementSystem.Pages.RecordsModel
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Progress records | Wellness Center</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/records.css" />
+</head>
+<body>
+<main class="records">
+    <a href="/account">← Back to account</a>
+    <p class="kicker">Wellness Center &nbsp; / &nbsp; @(Model.Specialist ? "Specialist" : "Member")</p>
+    <h1>@(Model.Specialist ? "Assigned clients" : "My progress")</h1>
+    @if (Model.Specialist)
+    {
+        <nav aria-label="Assigned clients">
+        @foreach (var m in Model.Clients)
+        {
+            <a class="pill" aria-current="@(Model.Selected?.Id == m.Id ? "page" : "false")"
+               asp-page="/Records" asp-route-client="@m.Id">@m.Name · #@m.Id</a>
+        }
+        </nav>
+        @if (Model.Selected == null)
+        {
+            <p>@(Model.Clients.Count == 0 ? "You have no assigned clients." : "Select a client to review their history or add a recommendation.")</p>
+        }
+    }
+    @if (Model.Selected is { } client)
+    {
+        <h2>@client.Name</h2>
+        @if (Model.Confirmation != null) { <p role="status">@Model.Confirmation</p> }
+        @if (Model.Specialist)
+        {
+            <form method="post" asp-page="/Records" asp-route-client="@client.Id">
+                <h3>@(Model.Input.Id == null ? "New entry" : "Edit entry")</h3>
+                <p>Members can read these entries. Include a progress note, a recommendation, or both.</p>
+                <div asp-validation-summary="All" role="alert"></div>
+                <input asp-for="Input.Id" type="hidden" />
+                <input asp-for="Input.Version" type="hidden" />
+                <label asp-for="Input.Progress">Progress notes</label>
+                <textarea asp-for="Input.Progress" rows="3" maxlength="3000"></textarea>
+                <label asp-for="Input.Recommendation">Recommendation</label>
+                <textarea asp-for="Input.Recommendation" rows="3" maxlength="3000"></textarea>
+                <button type="submit">Save record</button>
+                <a asp-page="/Records" asp-route-client="@client.Id">Cancel</a>
+            </form>
+        }
+        <h2>Record history</h2>
+        @if (Model.History.Count == 0) { <p>No entries yet.</p> }
+        @foreach (var r in Model.History)
+        {
+            <article>
+                <small>@r.CreatedUtc.ToString("MMM d, yyyy · HH:mm") UTC
+                @if (r.CreatedUtc != r.UpdatedUtc) { <span> · Updated @r.UpdatedUtc.ToString("g") UTC</span> }
+                </small>
+                @if (r.Progress.Length > 0) { <h3>Progress</h3><p>@r.Progress</p> }
+                @if (r.Recommendation.Length > 0) { <h3>Recommendation</h3><p>@r.Recommendation</p> }
+                @if (Model.Specialist && r.SpecialistId == Model.ActorId)
+                {
+                    <a asp-page="/Records" asp-route-client="@client.Id" asp-route-edit="@r.Id">Edit entry</a>
+                }
+            </article>
+        }
+    }
+</main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+@page "/staff/{kind:regex(^(employees|customers)$)}"
+@model WellnessCenterManagementSystem.Pages.PeopleModel
+@using WellnessCenterManagementSystem.Services
+@{
+    Layout = "StaffLayout";
+    ViewData["Title"] = Model.Staff ? "Employees" : "Customers";
+}
+<form method="get" action="@Model.PathName">
+    <label for="q">Search by name or email</label>
+    <input id="q" name="q" value="@Request.Query["q"]" />
+    <button>Search</button><a href="@Model.PathName">Clear</a>
+</form>
+@if (Model.Rows.Count == 0) { <p>No matching accounts.</p> }
+@foreach (var row in Model.Rows)
+{
+    <div class="item">
+        <div><strong>@row.Name</strong><small>@row.Email @row.Role</small></div>
+        <a href="@(Model.PathName)?edit=@row.Id#editor">Edit</a>
+    </div>
+}
+<form id="editor" method="post" action="@Model.PathName" asp-antiforgery="true">
+    <h3>@(Model.Input.Id == null ? "Create account" : "Edit account")</h3>
+    <div asp-validation-summary="All" role="alert"></div>
+    <input type="hidden" asp-for="Input.Id" />
+    <label asp-for="Input.Name">Full name</label><input asp-for="Input.Name" required />
+    <label asp-for="Input.Email">Sign-in email</label><input asp-for="Input.Email" required />
+    <label asp-for="Input.Phone">Phone (optional)</label><input asp-for="Input.Phone" />
+    @if (Model.Staff)
+    {
+        <fieldset>
+            <legend>Staff roles · select one or more</legend>
+            @foreach (var role in StaffRoles.All)
+            {
+                <label><input type="checkbox" name="Input.Roles" value="@role"
+                              checked="@Model.Input.Roles.Contains(role)" />
+                    @System.Text.RegularExpressions.Regex.Replace(role, "([a-z])([A-Z])", "$1 $2")
+                </label>
+            }
+        </fieldset>
+        <p>Employees can use all selected roles with one login. Removing Wellness Specialist also removes their client assignments.</p>
+        <label asp-for="Input.Qualifications">Qualifications</label>
+        <textarea asp-for="Input.Qualifications"></textarea>
+    }
+    @if (Model.Input.Id == null)
+    {
+        <label asp-for="Input.Password">Initial password · 8+ characters, uppercase, lowercase, number and symbol</label>
+        <input asp-for="Input.Password" type="password" autocomplete="new-password" required />
+    }
+    <button>Save account</button><a href="@Model.PathName">Cancel</a>
+</form>

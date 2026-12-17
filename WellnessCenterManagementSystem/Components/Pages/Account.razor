@@ -1,6 +1,7 @@
 @page "/account"
 @rendermode InteractiveServer
 @using System.Data.Common
+@using WellnessCenterManagementSystem.Services
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
@@ -33,14 +34,35 @@
             <a class="text-link" href="/account/register">Create account</a>
         </div>
     }
+    else if (_staff)
+    {
+        <article class="catalog-card">
+            <h2>Staff workspace</h2>
+            <div class="account-actions" data-enhance-nav="false">
+                @if (_admin)
+                {
+                    <a class="button button-primary" href="/staff/employees">Employees</a>
+                    <a class="text-link" href="/staff/services">Services and prices</a>
+                    <a class="text-link" href="/staff/assignments">Client assignments</a>
+                }
+                @if (_desk) { <a class="button button-primary" href="/staff/customers">Customers</a> }
+                @if (_specialist) { <a class="button button-primary" href="/records">Assigned clients</a> }
+            </div>
+            <form method="post" action="/account/logout">
+                <AntiforgeryToken />
+                <button class="button button-secondary" type="submit">Sign out</button>
+            </form>
+        </article>
+    }
     else if (_member is null)
     {
-        <p class="notice notice-error" role="alert">Your login is not connected to a member profile. Please contact the center.</p>
+        <p role="alert">No member profile found. Contact the center.</p>
     }
     else
     {
         <article class="catalog-card account-card">
             <h2>Welcome, @_member.Name</h2>
+            <a class="text-link" href="/records" data-enhance-nav="false">Progress records</a>
             <p>@_member.Email</p>
             @if (_subscription is null)
             {
@@ -60,6 +82,7 @@
 </section>
 
 @code {
+    private bool _staff, _admin, _desk, _specialist;
     private Member? _member;
     private MembershipSubscription? _subscription;
     private string? _identityUserId;
@@ -77,6 +100,13 @@
                 if (_identityUserId is not null)
                 {
                     await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+                    var roles = await (from link in dbContext.UserRoles
+                                       join role in dbContext.Roles on link.RoleId equals role.Id
+                                       where link.UserId == _identityUserId select role.Name).ToListAsync();
+                    _admin = roles.Contains(StaffRoles.Admin);
+                    _desk = roles.Contains(StaffRoles.Desk);
+                    _specialist = roles.Contains(StaffRoles.Specialist);
+                    _staff = StaffRoles.All.Any(roles.Contains);
                     _member = await dbContext.Members
                         .AsNoTracking()
                         .SingleOrDefaultAsync(member => member.IdentityUserId == _identityUserId);

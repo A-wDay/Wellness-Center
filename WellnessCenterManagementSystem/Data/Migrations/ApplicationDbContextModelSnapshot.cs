@@ -300,6 +300,61 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.ToTable("ClassOrEvents");
                 });
 
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClientAssignment", b =>
+                {
+                    b.Property<string>("SpecialistId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SpecialistId", "MemberId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("ClientAssignments");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClientRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Progress")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Recommendation")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SpecialistId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpecialistId");
+
+                    b.HasIndex("MemberId", "CreatedUtc");
+
+                    b.ToTable("ClientRecords");
+                });
+
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Employee", b =>
                 {
                     b.Property<int>("Id")
@@ -309,6 +364,9 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdentityUserId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -332,6 +390,9 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IdentityUserId")
+                        .IsUnique();
 
                     b.ToTable("Employees");
                 });
@@ -607,6 +668,46 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("Facility");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClientAssignment", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SpecialistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClientRecord", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SpecialistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.Employee", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.ApplicationUser", null)
+                        .WithOne()
+                        .HasForeignKey("WellnessCenterManagementSystem.Models.Employee", "IdentityUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Member", b =>

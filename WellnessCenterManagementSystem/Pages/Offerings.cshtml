@@ -1,0 +1,28 @@
+@page "/staff/services"
+@model WellnessCenterManagementSystem.Pages.OfferingsModel
+@{ Layout="StaffLayout"; ViewData["Title"]="Services and prices"; }
+<a href="/services">View public catalog</a>
+@foreach (var service in Model.Rows)
+{
+    <form method="post" asp-page-handler="Visibility" class="item">
+        <div><strong>@service.Name · $@service.Price.ToString("0.00") / @service.PriceUnit</strong>
+        <small>@service.DurationMinutes min · @service.OperatingHours · @(service.IsActive ? "Published" : "Removed")</small></div>
+        <input type="hidden" name="id" value="@service.Id" />
+        <a href="/staff/services?edit=@service.Id#editor">Edit</a>
+        <button name="actionName" value="@(service.IsActive ? "remove" : "restore")">@(service.IsActive ? "Remove from catalog" : "Restore")</button>
+    </form>
+}
+<form method="post" id="editor">
+    <h3>@(Model.Input.Id == null ? "Add service" : "Edit service")</h3>
+    <div asp-validation-summary="All" role="alert"></div>
+    <input asp-for="Input.Id" type="hidden" />
+    <label asp-for="Input.Name">Service name</label><input asp-for="Input.Name" required />
+    <label asp-for="Input.Description">Description</label><textarea asp-for="Input.Description" required></textarea>
+    <label asp-for="Input.Price">Price in dollars</label><input asp-for="Input.Price" type="number" step=".01" min="0" required />
+    <label asp-for="Input.Unit">Price unit</label><input asp-for="Input.Unit" required />
+    <label asp-for="Input.Minutes">Duration in minutes</label><input asp-for="Input.Minutes" min="1" max="1440" required />
+    <label asp-for="Input.Hours">Availability or operating hours</label><input asp-for="Input.Hours" required />
+    <label><input asp-for="Input.Included" /> Included with membership</label>
+    <label><input asp-for="Input.MembersOnly" /> Members only</label>
+    <button>Save service</button><a href="/staff/services">Cancel</a>
+</form>

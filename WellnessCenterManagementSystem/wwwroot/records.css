@@ -1,0 +1,25 @@
+body {margin:0;background:#f6f7f1;color:#193f37;font:1rem/1.55 system-ui,sans-serif}
+.records {width:min(92%,780px);margin:2rem auto 5rem}
+.records a {color:#116454;font-weight:600}
+.records h1 {font:clamp(2rem,6vw,3.5rem) Georgia,serif;margin:.25em 0}
+.records .kicker {margin:2.5rem 0 0;text-transform:uppercase;letter-spacing:.14em;font-size:.8rem}
+.records h3 {font-size:1rem;margin:1rem 0 .35rem}
+.records p {margin:.5rem 0 1rem}
+.records article p {white-space:pre-wrap;overflow-wrap:anywhere}
+.records nav {display:flex;flex-wrap:wrap;gap:.6rem}
+.records .pill,.records button {border:1px solid #267061;padding:.6rem 1rem;border-radius:2rem;text-decoration:none}
+.records [aria-current=page],.records button {background:#16574b;color:white}
+.records button {font:inherit;cursor:pointer;margin-right:1rem}
+.records :is(article,form,section) {padding:clamp(1rem,4vw,2rem);background:white;border:1px solid #dbe4db;border-radius:18px;margin:1rem 0}
+.records :is(section,form) h3:first-child {margin-top:0}
+.records label {display:block;font-weight:600}
+.records textarea,.records input[type=number] {display:block;box-sizing:border-box;width:100%;font:inherit;color:inherit;margin:.35rem 0 1rem;padding:.65rem;border-radius:8px;border:1px solid #7d978b}
+.records input[type=number] {width:8rem}
+.records [role=alert] {color:#972634}
+.records [role=status] {background:#d6efdf;padding:1rem}
+.records input:not([type=checkbox],[type=hidden]),.records select {box-sizing:border-box;width:100%;padding:.7rem;margin:.3rem 0 1rem;border-radius:8px;border:1px solid #7d978b;font:inherit;color:inherit;background:white}
+.records label:has(input[type=checkbox]) {margin:.8rem 0}
+.records .item {display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:1px solid #bbcec4;padding:1rem 0;overflow-wrap:anywhere}
+.records .item small {display:block}
+.records [role=alert]:not(:empty) {background:#fff2ef;padding:.5rem}
+.records button:hover {background:#103930}

@@ -12,6 +12,13 @@ public sealed class DatabaseInitializer(
     {
         await dbContext.Database.MigrateAsync(cancellationToken);
 
+        foreach (var name in Services.StaffRoles.All)
+        {
+            if (!await roleManager.RoleExistsAsync(name) &&
+                !(await roleManager.CreateAsync(new IdentityRole(name))).Succeeded)
+                throw new InvalidOperationException("Could not initialize staff roles.");
+        }
+
         if (!await roleManager.RoleExistsAsync("Member"))
         {
             var roleResult = await roleManager.CreateAsync(new IdentityRole("Member"));
@@ -40,7 +47,7 @@ public sealed class DatabaseInitializer(
             .Select(offering => offering.Name)
             .ToListAsync(cancellationToken);
 
-        if (!existingServiceNames.Contains("Yoga", StringComparer.OrdinalIgnoreCase))
+        if (existingServiceNames.Count == 0)
         {
             dbContext.ServiceOfferings.Add(new ServiceOffering
             {
@@ -56,7 +63,7 @@ public sealed class DatabaseInitializer(
             });
         }
 
-        if (!existingServiceNames.Contains("Pilates", StringComparer.OrdinalIgnoreCase))
+        if (existingServiceNames.Count == 0)
         {
             dbContext.ServiceOfferings.Add(new ServiceOffering
             {
