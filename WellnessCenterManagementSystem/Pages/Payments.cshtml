@@ -1,0 +1,66 @@
+@page "/staff/payments"
+@model WellnessCenterManagementSystem.Pages.PaymentsModel
+@{
+    Layout = "StaffLayout";
+    ViewData["Title"] = "Process customer payments";
+}
+
+<p>Mock payment processing only. No real funds or card details are used.</p>
+
+<section aria-labelledby="membership-requests-title">
+    <h2 id="membership-requests-title">Membership purchase requests</h2>
+    @if (Model.MembershipRequests.Count == 0)
+    {
+        <p>No membership requests are waiting for review.</p>
+    }
+    else
+    {
+        @foreach (var payment in Model.MembershipRequests)
+        {
+            <article class="item">
+                <div>
+                    <strong>@payment.Member.Name</strong>
+                    <small>@payment.Member.Email</small>
+                    <small>@payment.Membership?.Name — @payment.Amount.ToString("C")</small>
+                    <small>Requested @payment.CreatedUtc.ToLocalTime().ToString("g")</small>
+                </div>
+                <form method="post" asp-page-handler="Membership">
+                    <input type="hidden" name="id" value="@payment.Id" />
+                    <button type="submit" name="decision" value="@PaymentDecision.Approve">Approve and process</button>
+                    <button type="submit" name="decision" value="@PaymentDecision.Decline">Decline payment</button>
+                    <button type="submit" name="decision" value="@PaymentDecision.Fail">Record failure</button>
+                    <button type="submit" name="decision" value="@PaymentDecision.Deny">Deny request</button>
+                </form>
+            </article>
+        }
+    }
+</section>
+
+<section aria-labelledby="appointment-charges-title">
+    <h2 id="appointment-charges-title">Outstanding appointment charges</h2>
+    @if (Model.OutstandingAppointments.Count == 0)
+    {
+        <p>No unpaid appointments are waiting for payment.</p>
+    }
+    else
+    {
+        @foreach (var appointment in Model.OutstandingAppointments)
+        {
+            <article class="item">
+                <div>
+                    <strong>@appointment.Member.Name</strong>
+                    <small>@appointment.Member.Email</small>
+                    <small>@appointment.ServiceOffering.Name — @appointment.ServiceOffering.Price.ToString("C")</small>
+                    <small>Appointment @appointment.StartsAt.ToLocalTime().ToString("g")</small>
+                </div>
+                <form method="post" asp-page-handler="Appointment">
+                    <input type="hidden" name="appointmentId" value="@appointment.Id" />
+                    <input type="hidden" name="idempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+                    <button type="submit" name="decision" value="@PaymentDecision.Approve">Approve and process</button>
+                    <button type="submit" name="decision" value="@PaymentDecision.Decline">Decline payment</button>
+                    <button type="submit" name="decision" value="@PaymentDecision.Fail">Record failure</button>
+                </form>
+            </article>
+        }
+    }
+</section>

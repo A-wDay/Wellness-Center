@@ -14,6 +14,8 @@ public class MembershipSubscription
     public Member Member { get; set; } = null!;
     public int MembershipId { get; set; }
     public Membership Membership { get; set; } = null!;
+    public int? PaymentTransactionId { get; set; }
+    public PaymentTransaction? PaymentTransaction { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public MembershipSubscriptionStatus Status { get; set; } = MembershipSubscriptionStatus.Active;

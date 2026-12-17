@@ -8,6 +8,7 @@
 @using WellnessCenterManagementSystem.Models
 @using WellnessCenterManagementSystem.Services
 @inject MembershipLifecycleService MembershipService
+@inject PaymentProcessingService PaymentService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject TimeProvider TimeProvider
 @inject ILogger<Memberships> Logger
@@ -40,6 +41,18 @@
                 <span>@_subscription.Membership.Name, through @_subscription.EndDate.ToString("MMMM d, yyyy").</span>
             </div>
         }
+        else if (_pendingPurchase is not null)
+        {
+            <div class="notice" role="status">
+                <strong>Your membership purchase is awaiting front-desk review.</strong>
+                <span>@_pendingPurchase.Membership?.Name — @_pendingPurchase.Amount.ToString("C"). Your membership will activate only after payment approval.</span>
+                <button class="button button-secondary"
+                        disabled="@_activating"
+                        @onclick="CancelPurchaseAsync">
+                    Cancel request
+                </button>
+            </div>
+        }
 
         <div class="catalog-grid membership-grid">
             @foreach (var plan in _plans)
@@ -57,9 +70,9 @@
                     else
                     {
                         <button class="button button-primary"
-                                disabled="@(_subscription is not null || _activating)"
-                                @onclick="() => ActivateAsync(plan.Id)">
-                            @(_activating ? "Activating…" : _subscription is not null ? "Membership active" : "Activate membership")
+                                disabled="@(_subscription is not null || _pendingPurchase is not null || _activating)"
+                                @onclick="() => RequestPurchaseAsync(plan.Id)">
+                            @(_activating ? "Submitting request…" : _subscription is not null ? "Membership active" : _pendingPurchase is not null ? "Request pending review" : $"Request membership — {plan.Price.ToString("C")}")
                         </button>
                     }
                 </article>
@@ -67,24 +80,26 @@
         </div>
     }
 
-    @if (!string.IsNullOrWhiteSpace(_activationMessage))
+    @if (!string.IsNullOrWhiteSpace(_purchaseMessage))
     {
-        <p class="notice @(_activationFailed ? "notice-error" : "membership-active")" role="@(_activationFailed ? "alert" : "status")">
-            @_activationMessage
+        <p class="notice @(_purchaseFailed ? "notice-error" : "membership-active")" role="@(_purchaseFailed ? "alert" : "status")">
+            @_purchaseMessage
         </p>
     }
 
-    <p class="catalog-note">Activation is for demonstration only. No payment is collected, and no card details are requested.</p>
+    <p class="catalog-note">Mock payment only. Your request will be reviewed by front-desk staff; no membership is activated until payment is approved. No real money or card details are used.</p>
 </section>
 
 @code {
     private List<Membership> _plans = [];
     private MembershipSubscription? _subscription;
+    private PaymentTransaction? _pendingPurchase;
     private string? _identityUserId;
-    private string? _activationMessage;
-    private bool _activationFailed;
+    private string? _purchaseMessage;
+    private bool _purchaseFailed;
     private bool _loading = true;
     private bool _activating;
+    private string? _requestIdempotencyKey;
     private string? _loadError;
 
     protected override async Task OnInitializedAsync()
@@ -100,6 +115,7 @@
                 {
                     var today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
                     _subscription = await MembershipService.GetCurrentSubscriptionAsync(_identityUserId, today);
+                    _pendingPurchase = await PaymentService.GetPendingMembershipPurchaseAsync(_identityUserId);
                 }
             }
         }
@@ -114,45 +130,108 @@
         }
     }
 
-    private async Task ActivateAsync(int membershipId)
+    private async Task RequestPurchaseAsync(int membershipId)
     {
         if (_identityUserId is null || _activating)
         {
             return;
         }
 
+        _requestIdempotencyKey ??= Guid.NewGuid().ToString("N");
         _activating = true;
-        _activationMessage = null;
-        _activationFailed = false;
+        _purchaseMessage = null;
+        _purchaseFailed = false;
         try
         {
             var today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
-            var result = await MembershipService.ActivateAsync(_identityUserId, membershipId, today);
-            switch (result)
+            var result = await PaymentService.RequestMembershipPurchaseAsync(
+                _identityUserId,
+                membershipId,
+                today,
+                _requestIdempotencyKey);
+            switch (result.Status)
             {
-                case MembershipActivationResult.Activated:
-                    _subscription = await MembershipService.GetCurrentSubscriptionAsync(_identityUserId, today);
-                    _activationMessage = $"Membership activated through {_subscription?.EndDate.ToString("MMMM d, yyyy")}. This is a demo activation; no payment was collected.";
+                case PaymentOperationStatus.RequestSubmitted:
+                    _pendingPurchase = result.Transaction;
+                    _purchaseMessage = "Your purchase request was sent to the front desk. Membership stays inactive until payment is approved.";
                     break;
-                case MembershipActivationResult.AlreadyActive:
-                    _subscription = await MembershipService.GetCurrentSubscriptionAsync(_identityUserId, today);
-                    _activationMessage = "Your account already has an active membership.";
+                case PaymentOperationStatus.AlreadyPending:
+                    _pendingPurchase = result.Transaction;
+                    _purchaseMessage = "Your membership purchase is already awaiting front-desk review.";
                     break;
-                case MembershipActivationResult.AccountNotLinked:
-                    _activationFailed = true;
-                    _activationMessage = "This account does not have a member profile linked to it.";
+                case PaymentOperationStatus.AnotherPurchasePending:
+                    _pendingPurchase = result.Transaction;
+                    _purchaseFailed = true;
+                    _purchaseMessage = "You already have a different membership purchase awaiting front-desk review.";
                     break;
-                case MembershipActivationResult.PlanUnavailable:
-                    _activationFailed = true;
-                    _activationMessage = "That membership plan is no longer available. Refresh the page and try again.";
+                case PaymentOperationStatus.AlreadyActive:
+                    _subscription = result.Subscription;
+                    _purchaseMessage = "Your account already has an active membership.";
+                    break;
+                case PaymentOperationStatus.AccountNotLinked:
+                    _purchaseFailed = true;
+                    _purchaseMessage = "This account does not have a member profile linked to it.";
+                    break;
+                case PaymentOperationStatus.PlanUnavailable:
+                    _purchaseFailed = true;
+                    _purchaseMessage = "That membership plan is no longer available. Refresh the page and try again.";
+                    break;
+                case PaymentOperationStatus.IdempotencyConflict:
+                    _purchaseFailed = true;
+                    _purchaseMessage = "This request was already used for a different purchase. Refresh and try again.";
                     break;
             }
+
+            _requestIdempotencyKey = null;
         }
         catch (DbUpdateException exception)
         {
-            Logger.LogError(exception, "Could not record a simulated membership activation.");
-            _activationFailed = true;
-            _activationMessage = "The activation could not be recorded. Refresh the page and try again. No payment was collected.";
+            Logger.LogError(exception, "Could not record a membership purchase request.");
+            _purchaseFailed = true;
+            _purchaseMessage = "The request could not be confirmed. Retry safely or refresh to check its status.";
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not record a membership purchase request.");
+            _purchaseFailed = true;
+            _purchaseMessage = "The request could not be confirmed. Retry safely or refresh to check its status.";
+        }
+        finally
+        {
+            _activating = false;
+        }
+    }
+
+    private async Task CancelPurchaseAsync()
+    {
+        if (_identityUserId is null || _pendingPurchase is null || _activating)
+        {
+            return;
+        }
+
+        _activating = true;
+        _purchaseFailed = false;
+        try
+        {
+            var result = await PaymentService.CancelMembershipPurchaseAsync(
+                _identityUserId,
+                _pendingPurchase.Id);
+            if (result.Status == PaymentOperationStatus.Cancelled)
+            {
+                _pendingPurchase = null;
+                _purchaseMessage = "Purchase request cancelled. No payment was processed and membership remains inactive.";
+            }
+            else
+            {
+                _purchaseFailed = true;
+                _purchaseMessage = "This purchase request can no longer be cancelled. Refresh to see its current status.";
+            }
+        }
+        catch (DbException exception)
+        {
+            Logger.LogError(exception, "Could not cancel a membership purchase request.");
+            _purchaseFailed = true;
+            _purchaseMessage = "The request could not be cancelled. Refresh and check its status.";
         }
         finally
         {
