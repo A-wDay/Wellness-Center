@@ -64,6 +64,23 @@
             <h2>Welcome, @_member.Name</h2>
             <a class="text-link" href="/records" data-enhance-nav="false">Progress records</a>
             <p>@_member.Email</p>
+            <details>
+                <summary>Edit account details</summary>
+                <form method="post" action="/account/edit" class="auth-form">
+                    <AntiforgeryToken />
+                    <label for="member-name">Full name</label>
+                    <input id="member-name" name="Input.Name" value="@_member.Name" autocomplete="name" required minlength="2" maxlength="100" />
+                    <label for="member-email">Email address</label>
+                    <input id="member-email" name="Input.Email" type="email" value="@_member.Email" autocomplete="email" required maxlength="254" />
+                    <label for="current-password">Current password <span>(required to change email or password)</span></label>
+                    <input id="current-password" name="Input.CurrentPassword" type="password" autocomplete="current-password" />
+                    <label for="new-password">New password <span>(leave blank to keep your current password)</span></label>
+                    <input id="new-password" name="Input.NewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="100" />
+                    <label for="confirm-new-password">Confirm new password</label>
+                    <input id="confirm-new-password" name="Input.ConfirmNewPassword" type="password" autocomplete="new-password" />
+                    <button class="button button-primary" type="submit">Save changes</button>
+                </form>
+            </details>
             @if (_subscription is null)
             {
                 <p>No active membership is linked to your account.</p>
