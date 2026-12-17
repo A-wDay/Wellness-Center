@@ -16,7 +16,10 @@ public sealed class AttendanceModel(
     public const string CoordinatorRole = StaffRoles.ChildcareCoordinator;
     public List<ChildRegistration> Children { get; private set; } = [];
     public ChildRegistration? SelectedChild { get; private set; }
-    [BindProperty] public RegistrationInput Registration { get; set; } = new();
+    public RegistrationInput Registration { get; set; } = new();
+    public List<Member> Guardians { get; private set; } = [];
+    public bool Linked(ChildRegistration child) => Guardians.Any(g => g.Id == child.GuardianMemberId);
+    private const string Duplicate = "This child is already registered with that guardian. Open the existing registration.";
     [BindProperty] public int ChildId { get; set; }
     [BindProperty] public int PickupPersonId { get; set; }
 
@@ -28,8 +31,9 @@ public sealed class AttendanceModel(
         [Required]
         public DateOnly? DateOfBirth { get; set; }
 
-        [Required, StringLength(100, MinimumLength = 2)]
-        public string GuardianName { get; set; } = "";
+        [Required]
+        public int? GuardianMemberId { get; set; }
+        public bool AdultVerified { get; set; }
 
         [Required, Phone, StringLength(30)]
         public string GuardianPhone { get; set; } = "";
@@ -45,12 +49,17 @@ public sealed class AttendanceModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostRegisterAsync()
+    public async Task<IActionResult> OnPostRegisterAsync(RegistrationInput registration)
     {
         if (!await Allowed(CoordinatorRole)) return Denied();
 
+        Registration = registration;
+        var guardian = await attendanceService.Guardians().SingleOrDefaultAsync(m => m.Id == registration.GuardianMemberId);
+        if (guardian == null || !registration.AdultVerified)
+            ModelState.AddModelError("", "Select a registered member and confirm the adult guardian's identity.");
         var pickupNames = (Registration.AuthorizedPickupNames ?? "")
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(ChildRegistration.CleanName).ToArray();
         if (pickupNames.Length == 0)
             ModelState.AddModelError(nameof(Registration.AuthorizedPickupNames), "Enter at least one authorized pickup person.");
         if (pickupNames.Any(name => name.Length > 100 || name.Length < 2))
@@ -68,18 +77,50 @@ public sealed class AttendanceModel(
 
         var child = new ChildRegistration
         {
-            FullName = Registration.FullName.Trim(),
+            FullName = ChildRegistration.CleanName(Registration.FullName),
             DateOfBirth = Registration.DateOfBirth!.Value,
-            GuardianName = Registration.GuardianName.Trim(),
+            GuardianName = guardian!.Name,
             GuardianPhone = Registration.GuardianPhone.Trim(),
             RegisteredUtc = DateTime.UtcNow,
             AuthorizedPickupPersons = pickupNames
                 .Select(name => new AuthorizedPickupPerson { Name = name })
                 .ToList()
         };
-        Db.ChildRegistrations.Add(child);
-        await Db.SaveChangesAsync();
-        Notice = $"{child.FullName} was registered with {pickupNames.Length} authorized pickup person(s).";
+        return await SaveLinkAsync(child, guardian);
+    }
+
+    public async Task<IActionResult> OnPostLinkAsync(int guardianId, bool adultVerified)
+    {
+        if (!await Allowed(CoordinatorRole)) return Denied();
+        var child = await Db.ChildRegistrations.FindAsync(ChildId);
+        if (child == null) return NotFound();
+        if (child.GuardianMemberId != null) return BadRequest();
+        var guardian = await attendanceService.Guardians().SingleOrDefaultAsync(m => m.Id == guardianId);
+        if (guardian == null || !adultVerified)
+            return await ErrorAsync("Select a registered member and verify the adult guardian.", ChildId);
+        child.GuardianName = guardian.Name;
+        return await SaveLinkAsync(child, guardian);
+    }
+
+    private async Task<IActionResult> SaveLinkAsync(ChildRegistration child, Member guardian)
+    {
+        bool isNew = child.Id == 0;
+        child.NameKey = ChildRegistration.KeyFor(child.FullName);
+        child.GuardianMemberId = guardian.Id;
+        if (isNew) Db.ChildRegistrations.Add(child);
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return await ErrorAsync("This registration has changed. Reload the page.", child.Id);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.Sqlite.SqliteException { SqliteExtendedErrorCode: 2067 })
+        {
+            return await ErrorAsync(Duplicate, isNew ? null : child.Id);
+        }
+        Notice = isNew ? $"{child.FullName} was registered." : "Guardian account linked.";
         return RedirectToPage(new { childId = child.Id });
     }
 
@@ -102,10 +143,20 @@ public sealed class AttendanceModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostCheckOutAsync()
+    private async Task<IActionResult> ErrorAsync(string message, int? id)
+    {
+        ModelState.AddModelError("", message);
+        await LoadChildrenAsync(id);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostCheckOutAsync(int visitId, bool identityVerified)
     {
         if (!await Allowed(CoordinatorRole)) return Denied();
-        var result = await attendanceService.CheckOutAsync(ChildId, PickupPersonId, Users.GetUserId(User));
+        if (!identityVerified || visitId <= 0)
+            return await ErrorAsync("Verify the pickup person's identity before checkout.", ChildId);
+        var result = await attendanceService.CheckOutAsync(ChildId, PickupPersonId, Users.GetUserId(User),
+            expectedVisitId: visitId);
         if (result == AttendanceResult.Success)
         {
             var checkedOut = await Db.ChildAttendanceRecords.AsNoTracking()
@@ -124,9 +175,10 @@ public sealed class AttendanceModel(
 
     private async Task LoadChildrenAsync(int? childId = null)
     {
+        Guardians = await attendanceService.Guardians().OrderBy(m => m.Name).ThenBy(m => m.Id).ToListAsync();
         Children = await Db.ChildRegistrations.AsNoTracking()
-            .Include(x => x.AuthorizedPickupPersons)
-            .Include(x => x.AttendanceRecords)
+            .Include(x => x.AuthorizedPickupPersons.Where(p => p.ChildRegistrationId == childId))
+            .Include(x => x.AttendanceRecords.Where(r => r.ChildRegistrationId == childId || r.CheckOutUtc == null))
             .AsSplitQuery()
             .OrderBy(x => x.FullName)
             .ToListAsync();
@@ -137,6 +189,8 @@ public sealed class AttendanceModel(
 
     private static string MessageFor(AttendanceResult result) => result switch
     {
+        AttendanceResult.GuardianRequired => "Attendance requires a linked adult member account.",
+        AttendanceResult.StaleVisit => "This visit has changed. Reload and verify the current visit.",
         AttendanceResult.UnauthorizedCoordinator => "Only a childcare coordinator can manage attendance.",
         AttendanceResult.ChildNotRegistered => "This child is not registered, so attendance cannot be recorded.",
         AttendanceResult.AlreadyCheckedIn => "This child is already checked in.",

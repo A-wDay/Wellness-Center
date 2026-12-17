@@ -67,6 +67,16 @@
             <h2>Welcome, @_member.Name</h2>
             <a class="text-link" href="/records" data-enhance-nav="false">Progress records</a>
             <p>@_member.Email</p>
+            @if (_children.Count > 0)
+            {
+                <section aria-label="My childcare registrations">
+                    <h3>My children</h3>
+                    @foreach (var child in _children)
+                    {
+                        <p><strong>@child.Name</strong> · @(child.Present ? "Checked in" : "Not checked in")</p>
+                    }
+                </section>
+            }
             <details>
                 <summary>Edit account details</summary>
                 <form method="post" action="/account/edit" class="auth-form">
@@ -124,6 +134,8 @@
 
 @code {
     private bool _staff, _admin, _desk, _specialist, _childcareCoordinator;
+    private sealed record ChildSummary(string Name, bool Present);
+    private List<ChildSummary> _children = [];
     private Member? _member;
     private MembershipSubscription? _subscription;
     private List<PaymentTransaction> _paymentHistory = [];
@@ -155,6 +167,14 @@
                         .SingleOrDefaultAsync(member => member.IdentityUserId == _identityUserId);
                     if (_member is not null)
                     {
+                        if (!_staff && roles.Contains("Member"))
+                        {
+                            _children = await dbContext.ChildRegistrations.AsNoTracking()
+                                .Where(c => c.GuardianMemberId == _member.Id)
+                                .OrderBy(c => c.FullName)
+                                .Select(c => new ChildSummary(c.FullName, c.AttendanceRecords.Any(a => a.CheckOutUtc == null)))
+                                .ToListAsync();
+                        }
                         var today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
                         _subscription = await dbContext.MembershipSubscriptions
                             .AsNoTracking()

@@ -291,6 +291,12 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Property<DateTime?>("CheckOutUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CheckedInByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CheckedOutByUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ChildRegistrationId")
                         .HasColumnType("INTEGER");
 
@@ -328,6 +334,10 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("GuardianMemberId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("GuardianName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -338,12 +348,20 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("RegisteredUtc")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("FullName");
+
+                    b.HasIndex("GuardianMemberId", "DateOfBirth", "NameKey")
+                        .IsUnique()
+                        .HasFilter("\"GuardianMemberId\" IS NOT NULL");
 
                     b.ToTable("ChildRegistrations");
                 });
@@ -865,6 +883,16 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("ChildRegistration");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ChildRegistration", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.Member", "GuardianMember")
+                        .WithMany()
+                        .HasForeignKey("GuardianMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("GuardianMember");
                 });
 
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClassOrEvent", b =>

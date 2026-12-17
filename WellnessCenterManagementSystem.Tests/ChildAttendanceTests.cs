@@ -40,6 +40,13 @@ public sealed class ChildAttendanceTests : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             await db.Database.MigrateAsync();
         }
+        var adult = await CreateUserInRoleAsync("guardian@example.test", "Member");
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Members.Add(new Member { Name="Morgan Rivera", Email=adult.Email!, IdentityUserId=adult.Id });
+            await db.SaveChangesAsync();
+        }
         _coordinatorId = (await CreateUserInRoleAsync(
             "coordinator@example.test", AttendanceModel.CoordinatorRole)).Id;
     }
@@ -63,6 +70,8 @@ public sealed class ChildAttendanceTests : IAsyncLifetime
             await service.CheckOutAsync(child.Id, child.AuthorizedPickupPersons.Single().Id, _coordinatorId));
 
         var record = await db.ChildAttendanceRecords.SingleAsync();
+        Assert.Equal(_coordinatorId, record.CheckedInByUserId);
+        Assert.Equal(_coordinatorId, record.CheckedOutByUserId);
         Assert.Equal(_now.UtcDateTime, record.CheckInUtc);
         Assert.Equal(_now.UtcDateTime, record.CheckOutUtc);
         Assert.Equal(child.AuthorizedPickupPersons.Single().Id, record.AuthorizedPickupPersonId);
@@ -160,6 +169,61 @@ public sealed class ChildAttendanceTests : IAsyncLifetime
         Assert.IsType<PageResult>(await coordinatorPage.OnGetAsync());
     }
 
+    [Fact]
+    public async Task MissingGuardianBlocksBothDirectionsAndPreservesOpenVisit()
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var service = scope.ServiceProvider.GetRequiredService<ChildAttendanceService>();
+        var child = await RegisterChildAsync(db);
+        await service.CheckInAsync(child.Id, _coordinatorId);
+        child.GuardianMemberId = null;
+        await db.SaveChangesAsync();
+        Assert.Equal(AttendanceResult.GuardianRequired, await service.CheckInAsync(child.Id, _coordinatorId));
+        Assert.Equal(AttendanceResult.GuardianRequired, await service.CheckOutAsync(child.Id,
+            child.AuthorizedPickupPersons.Single().Id, _coordinatorId));
+        Assert.Null((await db.ChildAttendanceRecords.SingleAsync()).CheckOutUtc);
+    }
+
+    [Fact]
+    public async Task GuardianMustStillHaveACustomerLogin()
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var child = await RegisterChildAsync(db);
+        (await db.Members.SingleAsync()).IdentityUserId = null;
+        await db.SaveChangesAsync();
+        var service = scope.ServiceProvider.GetRequiredService<ChildAttendanceService>();
+        Assert.Equal(AttendanceResult.GuardianRequired, await service.CheckInAsync(child.Id, _coordinatorId));
+        Assert.Empty(await db.ChildAttendanceRecords.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ARepeatedFormCannotCloseANewerVisit()
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var child = await RegisterChildAsync(db);
+        var service = scope.ServiceProvider.GetRequiredService<ChildAttendanceService>();
+        var pickup = child.AuthorizedPickupPersons.Single().Id;
+        await service.CheckInAsync(child.Id, _coordinatorId);
+        var first = (await db.ChildAttendanceRecords.SingleAsync()).Id;
+        await service.CheckOutAsync(child.Id, pickup, _coordinatorId);
+        await service.CheckInAsync(child.Id, _coordinatorId);
+        Assert.Equal(AttendanceResult.StaleVisit,
+            await service.CheckOutAsync(child.Id, pickup, _coordinatorId, expectedVisitId: first));
+        Assert.Single(await db.ChildAttendanceRecords.Where(r => r.CheckOutUtc == null).ToListAsync());
+    }
+
+    [Fact]
+    public async Task DuplicateNamesIgnoreCaseAndExtraSpacesWithinTheSameFamily()
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await RegisterChildAsync(db);
+        await Assert.ThrowsAsync<DbUpdateException>(() => RegisterChildAsync(db, " CASEY   rivera "));
+    }
+
     private async Task<ApplicationUser> CreateUserInRoleAsync(string email, string role)
     {
         await using var scope = _serviceProvider.CreateAsyncScope();
@@ -201,6 +265,8 @@ public sealed class ChildAttendanceTests : IAsyncLifetime
     {
         var child = new ChildRegistration
         {
+            GuardianMemberId = (await db.Members.SingleAsync()).Id,
+            NameKey = ChildRegistration.KeyFor(childName),
             FullName = childName,
             DateOfBirth = new DateOnly(2020, 4, 12),
             GuardianName = "Morgan Rivera",

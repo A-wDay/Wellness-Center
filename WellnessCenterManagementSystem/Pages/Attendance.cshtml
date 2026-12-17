@@ -5,26 +5,37 @@
     ViewData["Title"] = "Child attendance";
 }
 
+<div asp-validation-summary="All" role="alert"></div>
 <section>
     <h2>Register a child</h2>
+    @if (Model.Guardians.Count == 0)
+    {
+        <p>Ask the front desk to create a customer account for the guardian first.</p>
+    }
     <form method="post" asp-page-handler="Register">
-        <div asp-validation-summary="All" role="alert"></div>
         <label asp-for="Registration.FullName">Child's full name</label>
         <input asp-for="Registration.FullName" required maxlength="100" />
         <label asp-for="Registration.DateOfBirth">Date of birth</label>
         <input asp-for="Registration.DateOfBirth" type="date" required />
-        <label asp-for="Registration.GuardianName">Parent or guardian</label>
-        <input asp-for="Registration.GuardianName" required maxlength="100" />
+        <label asp-for="Registration.GuardianMemberId">Adult guardian account</label>
+        <select asp-for="Registration.GuardianMemberId" required>
+            <option value="">Select an existing member</option>
+            @foreach (var g in Model.Guardians)
+            {
+                <option value="@g.Id">@g.Name · @g.Email</option>
+            }
+        </select>
+        <label><input asp-for="Registration.AdultVerified" required /> I verified the guardian's identity and adult status.</label>
         <label asp-for="Registration.GuardianPhone">Guardian phone</label>
         <input asp-for="Registration.GuardianPhone" type="tel" required maxlength="30" />
         <label asp-for="Registration.AuthorizedPickupNames">Authorized pickup people · one full name per line</label>
         <textarea asp-for="Registration.AuthorizedPickupNames" rows="3" maxlength="1000" required></textarea>
+        <p>Include the guardian above if they are authorized to pick up this child.</p>
         <button type="submit">Register child</button>
     </form>
 </section>
 
 <h2>Registered children</h2>
-<div asp-validation-summary="All" role="alert"></div>
 @if (Model.Children.Count == 0)
 {
     <p>No children are registered yet.</p>
@@ -34,8 +45,9 @@
     <p>
         <a asp-page="/Attendance" asp-route-childId="@child.Id"
            aria-current="@(Model.SelectedChild?.Id == child.Id ? "page" : null)">
-            @child.FullName
+            @child.FullName · @child.DateOfBirth.ToString("MMM d, yyyy")
         </a>
+        @if (!Model.Linked(child)) { <span> · Guardian link required</span> }
         @if (child.AttendanceRecords.Any(x => x.CheckOutUtc == null))
         {
             <span> · Currently checked in</span>
@@ -49,7 +61,9 @@
     <article>
         <h3>@selected.FullName</h3>
         <p>Date of birth: @selected.DateOfBirth.ToString("MMMM d, yyyy")</p>
-        <p>Parent/guardian: @selected.GuardianName · @selected.GuardianPhone</p>
+        @{ var guardian = Model.Guardians.FirstOrDefault(g => g.Id == selected.GuardianMemberId); }
+        <p>Guardian: @(guardian?.Name ?? selected.GuardianName) · @selected.GuardianPhone</p>
+        @if (guardian != null) { <p>Member #@guardian.Id · @guardian.Email</p> }
         <p>Registered: @selected.RegisteredUtc.ToString("MMM d, yyyy HH:mm") UTC</p>
         <h4>Authorized pickup people</h4>
         <ul>
@@ -59,7 +73,27 @@
             }
         </ul>
 
-        @if (activeAttendance == null)
+        @if (selected.GuardianMemberId == null)
+        {
+            <form method="post" asp-page-handler="Link">
+                <input type="hidden" name="ChildId" value="@selected.Id" />
+                <label for="guardian">Link this registration before recording attendance</label>
+                <select id="guardian" name="guardianId" required>
+                    <option value="">Select an existing adult member</option>
+                    @foreach (var g in Model.Guardians)
+                    {
+                        <option value="@g.Id">@g.Name · @g.Email</option>
+                    }
+                </select>
+                <label><input type="checkbox" name="adultVerified" value="true" required /> I verified this adult guardian and the existing pickup list.</label>
+                <button>Link guardian</button>
+            </form>
+        }
+        else if (guardian == null)
+        {
+            <p role="alert">Attendance blocked. Ask the front desk to review this guardian account.</p>
+        }
+        else if (activeAttendance == null)
         {
             <form method="post" asp-page-handler="CheckIn">
                 <input type="hidden" name="ChildId" value="@selected.Id" />
@@ -79,6 +113,8 @@
                         <option value="@person.Id">@person.Name</option>
                     }
                 </select>
+                <input type="hidden" name="visitId" value="@activeAttendance.Id" />
+                <label><input type="checkbox" name="identityVerified" value="true" required /> I verified the identity of the selected pickup person.</label>
                 <button type="submit">Check out @selected.FullName</button>
             </form>
         }
