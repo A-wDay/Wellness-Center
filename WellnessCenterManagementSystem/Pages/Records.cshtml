@@ -26,7 +26,7 @@
         </nav>
         @if (Model.Selected == null)
         {
-            <p>@(Model.Clients.Count == 0 ? "You have no assigned clients." : "Select a client to review their history or add a recommendation.")</p>
+            <p>@(Model.Clients.Count == 0 ? "You have no assigned clients." : "Select a client to review their history, record progress, or create a workout plan.")</p>
         }
     }
     @if (Model.Selected is { } client)
@@ -36,16 +36,20 @@
         @if (Model.Specialist)
         {
             <form method="post" asp-page="/Records" asp-route-client="@client.Id">
-                <h3>@(Model.Input.Id == null ? "New entry" : "Edit entry")</h3>
-                <p>Members can read these entries. Include a progress note, a recommendation, or both.</p>
+                <h3>@(Model.Input.Id == null ? "New progress or workout entry" : "Edit entry")</h3>
+                <p>Members can read saved entries. Add progress notes or recommendations, create a workout plan, or do both.</p>
                 <div asp-validation-summary="All" role="alert"></div>
                 <input asp-for="Input.Id" type="hidden" />
                 <input asp-for="Input.Version" type="hidden" />
+                <label asp-for="Input.WorkoutPlanTitle">Workout plan title</label>
+                <input asp-for="Input.WorkoutPlanTitle" maxlength="120" />
+                <label asp-for="Input.WorkoutPlanDetails">Workout plan details</label>
+                <textarea asp-for="Input.WorkoutPlanDetails" rows="4" maxlength="3000"></textarea>
                 <label asp-for="Input.Progress">Progress notes</label>
                 <textarea asp-for="Input.Progress" rows="3" maxlength="3000"></textarea>
                 <label asp-for="Input.Recommendation">Recommendation</label>
                 <textarea asp-for="Input.Recommendation" rows="3" maxlength="3000"></textarea>
-                <button type="submit">Save record</button>
+                <button type="submit">Save progress and plan</button>
                 <a asp-page="/Records" asp-route-client="@client.Id">Cancel</a>
             </form>
         }
@@ -59,6 +63,11 @@
                 </small>
                 @if (r.Progress.Length > 0) { <h3>Progress</h3><p>@r.Progress</p> }
                 @if (r.Recommendation.Length > 0) { <h3>Recommendation</h3><p>@r.Recommendation</p> }
+                @if (r.WorkoutPlanTitle.Length > 0)
+                {
+                    <h3>Workout plan: @r.WorkoutPlanTitle</h3>
+                    <p>@r.WorkoutPlanDetails</p>
+                }
                 @if (Model.Specialist && r.SpecialistId == Model.ActorId)
                 {
                     <a asp-page="/Records" asp-route-client="@client.Id" asp-route-edit="@r.Id">Edit entry</a>
