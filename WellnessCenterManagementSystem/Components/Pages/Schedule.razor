@@ -21,18 +21,19 @@
         <p class="notice notice-error" role="alert">@_loadError</p>
     }
     else{
-<h3 align="center"> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()
-</h3>
-<table align="center" cellspacing="21" cellpadding="21">
-<tr>
-    <th style="color: white; background-color: #315D50;">Sun</th>
-    <th Style="color: white; background-color: #315D50;">Mon</th>
-    <th Style="color: white; background-color: #315D50;">Tue</th>
-    <th Style="color: white; background-color: #315D50;">Wed</th>
-    <th Style="color: white; background-color: #315D50;">Thu</th>
-    <th Style="color: white; background-color: #315D50;">Fri</th>
-    <th Style="color: white; background-color: #315D50;">Sat</th>
-</tr>
+        <h3 align="center"  style=" align=center width: 50%; color: white; background-color: #315D50;"> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()</h3>
+    <table align="center" cellspacing="21" cellpadding="21">
+        <thead>
+            <tr>
+                <th style="color: white; background-color: #315D50;">Sun</th>
+                <th Style="color: white; background-color: #315D50;">Mon</th>
+                <th Style="color: white; background-color: #315D50;">Tue</th>
+                <th Style="color: white; background-color: #315D50;">Wed</th>
+                <th Style="color: white; background-color: #315D50;">Thu</th>
+                <th Style="color: white; background-color: #315D50;">Fri</th>
+                <th Style="color: white; background-color: #315D50;">Sat</th>
+            </tr>
+        </thead>
 @for(int i = 0; i < (int)firstDayOfMonth.DayOfWeek; i++)
     {
         <td></td>
@@ -42,7 +43,7 @@
         if(GetCurrentDay(i+1).DayOfWeek == DayOfWeek.Saturday)
         {
            
-                <td >
+                <td>
                     @GetCurrentDay(i+1).Day
                 </td>
                 <tr></tr>
