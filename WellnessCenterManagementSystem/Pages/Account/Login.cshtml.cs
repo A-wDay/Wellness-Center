@@ -6,9 +6,7 @@ using WellnessCenterManagementSystem.Models;
 
 namespace WellnessCenterManagementSystem.Pages.Account;
 
-public sealed class LoginModel(
-    UserManager<ApplicationUser> userManager,
-    SignInManager<ApplicationUser> signInManager) : PageModel
+public sealed class LoginModel(SignInManager<ApplicationUser> signInManager) : PageModel
 {
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -24,30 +22,15 @@ public sealed class LoginModel(
             return Page();
         }
 
-        var user = await userManager.FindByEmailAsync(Input.Email.Trim());
-        if (user is null)
-        {
-            ModelState.AddModelError(string.Empty, "The email or password was not recognized.");
-            return Page();
-        }
-
-        var isMember = await userManager.IsInRoleAsync(user, "Member");
-        var isEmployee = await userManager.IsInRoleAsync(user, "Employee");
-        if (!isMember && !isEmployee)
-        {
-            ModelState.AddModelError(string.Empty, "The email or password was not recognized.");
-            return Page();
-        }
-
         var result = await signInManager.PasswordSignInAsync(
-            user.UserName!,
+            Input.Email,
             Input.Password,
             isPersistent: false,
             lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
-            return LocalRedirect(isEmployee ? "/employee" : "/account");
+            return LocalRedirect("/account");
         }
 
         ModelState.AddModelError(string.Empty, "The email or password was not recognized.");
