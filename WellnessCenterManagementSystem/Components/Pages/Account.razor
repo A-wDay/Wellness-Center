@@ -49,6 +49,7 @@
                 @if (_desk) { <a class="button button-primary" href="/staff/customers">Customers</a> }
                 @if (_desk) { <a class="text-link" href="/staff/payments">Process payments</a> }
                 @if (_specialist) { <a class="button button-primary" href="/records">Assigned clients</a> }
+                @if (_childcareCoordinator) { <a class="button button-primary" href="/staff/attendance">Child attendance</a> }
             </div>
             <form method="post" action="/account/logout">
                 <AntiforgeryToken />
@@ -122,7 +123,7 @@
 </section>
 
 @code {
-    private bool _staff, _admin, _desk, _specialist;
+    private bool _staff, _admin, _desk, _specialist, _childcareCoordinator;
     private Member? _member;
     private MembershipSubscription? _subscription;
     private List<PaymentTransaction> _paymentHistory = [];
@@ -147,6 +148,7 @@
                     _admin = roles.Contains(StaffRoles.Admin);
                     _desk = roles.Contains(StaffRoles.Desk);
                     _specialist = roles.Contains(StaffRoles.Specialist) || roles.Contains(StaffRoles.FitnessInstructor);
+                    _childcareCoordinator = roles.Contains(StaffRoles.ChildcareCoordinator);
                     _staff = StaffRoles.All.Any(roles.Contains);
                     _member = await dbContext.Members
                         .AsNoTracking()

@@ -45,6 +45,7 @@ builder.Services.AddScoped<DatabaseInitializer>();
 builder.Services.AddScoped<MembershipLifecycleService>();
 builder.Services.AddScoped<PaymentProcessingService>();
 builder.Services.AddScoped<MemberAccountService>();
+builder.Services.AddScoped<ChildAttendanceService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();

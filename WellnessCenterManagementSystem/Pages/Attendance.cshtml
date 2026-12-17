@@ -1,0 +1,109 @@
+@page "/staff/attendance"
+@model WellnessCenterManagementSystem.Pages.AttendanceModel
+@{
+    Layout = "StaffLayout";
+    ViewData["Title"] = "Child attendance";
+}
+
+<section>
+    <h2>Register a child</h2>
+    <form method="post" asp-page-handler="Register">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label asp-for="Registration.FullName">Child's full name</label>
+        <input asp-for="Registration.FullName" required maxlength="100" />
+        <label asp-for="Registration.DateOfBirth">Date of birth</label>
+        <input asp-for="Registration.DateOfBirth" type="date" required />
+        <label asp-for="Registration.GuardianName">Parent or guardian</label>
+        <input asp-for="Registration.GuardianName" required maxlength="100" />
+        <label asp-for="Registration.GuardianPhone">Guardian phone</label>
+        <input asp-for="Registration.GuardianPhone" type="tel" required maxlength="30" />
+        <label asp-for="Registration.AuthorizedPickupNames">Authorized pickup people · one full name per line</label>
+        <textarea asp-for="Registration.AuthorizedPickupNames" rows="3" maxlength="1000" required></textarea>
+        <button type="submit">Register child</button>
+    </form>
+</section>
+
+<h2>Registered children</h2>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Children.Count == 0)
+{
+    <p>No children are registered yet.</p>
+}
+@foreach (var child in Model.Children)
+{
+    <p>
+        <a asp-page="/Attendance" asp-route-childId="@child.Id"
+           aria-current="@(Model.SelectedChild?.Id == child.Id ? "page" : null)">
+            @child.FullName
+        </a>
+        @if (child.AttendanceRecords.Any(x => x.CheckOutUtc == null))
+        {
+            <span> · Currently checked in</span>
+        }
+    </p>
+}
+
+@if (Model.SelectedChild is { } selected)
+{
+    var activeAttendance = selected.AttendanceRecords.FirstOrDefault(x => x.CheckOutUtc == null);
+    <article>
+        <h3>@selected.FullName</h3>
+        <p>Date of birth: @selected.DateOfBirth.ToString("MMMM d, yyyy")</p>
+        <p>Parent/guardian: @selected.GuardianName · @selected.GuardianPhone</p>
+        <p>Registered: @selected.RegisteredUtc.ToString("MMM d, yyyy HH:mm") UTC</p>
+        <h4>Authorized pickup people</h4>
+        <ul>
+            @foreach (var person in selected.AuthorizedPickupPersons.OrderBy(x => x.Name))
+            {
+                <li>@person.Name</li>
+            }
+        </ul>
+
+        @if (activeAttendance == null)
+        {
+            <form method="post" asp-page-handler="CheckIn">
+                <input type="hidden" name="ChildId" value="@selected.Id" />
+                <button type="submit">Check in @selected.FullName</button>
+            </form>
+        }
+        else
+        {
+            <p role="status">Checked in @activeAttendance.CheckInUtc.ToString("MMM d, yyyy HH:mm") UTC</p>
+            <form method="post" asp-page-handler="CheckOut">
+                <input type="hidden" name="ChildId" value="@selected.Id" />
+                <label for="pickup-@selected.Id">Pickup person</label>
+                <select id="pickup-@selected.Id" name="PickupPersonId" required>
+                    <option value="">Select an authorized person</option>
+                    @foreach (var person in selected.AuthorizedPickupPersons.OrderBy(x => x.Name))
+                    {
+                        <option value="@person.Id">@person.Name</option>
+                    }
+                </select>
+                <button type="submit">Check out @selected.FullName</button>
+            </form>
+        }
+
+        @if (selected.AttendanceRecords.Count > 0)
+        {
+            <details>
+                <summary>Attendance history</summary>
+                <ul>
+                    @foreach (var record in selected.AttendanceRecords)
+                    {
+                        <li>
+                            Check-in: @record.CheckInUtc.ToString("MMM d, yyyy HH:mm") UTC
+                            @if (record.CheckOutUtc is { } checkedOut)
+                            {
+                                <span> · Check-out: @checkedOut.ToString("MMM d, yyyy HH:mm") UTC · Picked up by @record.PickedUpByName</span>
+                            }
+                            else
+                            {
+                                <span> · Currently checked in</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+    </article>
+}

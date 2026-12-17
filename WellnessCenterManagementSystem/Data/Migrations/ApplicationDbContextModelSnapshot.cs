@@ -255,6 +255,99 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.ToTable("Appointments");
                 });
 
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.AuthorizedPickupPerson", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ChildRegistrationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChildRegistrationId");
+
+                    b.ToTable("AuthorizedPickupPersons");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ChildAttendanceRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AuthorizedPickupPersonId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CheckInUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CheckOutUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ChildRegistrationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PickedUpByName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorizedPickupPersonId");
+
+                    b.HasIndex("ChildRegistrationId")
+                        .IsUnique()
+                        .HasFilter("\"CheckOutUtc\" IS NULL");
+
+                    b.ToTable("ChildAttendanceRecords");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ChildRegistration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("DateOfBirth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GuardianName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GuardianPhone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RegisteredUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FullName");
+
+                    b.ToTable("ChildRegistrations");
+                });
+
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClassOrEvent", b =>
                 {
                     b.Property<int>("Id")
@@ -747,6 +840,33 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Navigation("ServiceOffering");
                 });
 
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.AuthorizedPickupPerson", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.ChildRegistration", "ChildRegistration")
+                        .WithMany("AuthorizedPickupPersons")
+                        .HasForeignKey("ChildRegistrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChildRegistration");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ChildAttendanceRecord", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.AuthorizedPickupPerson", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorizedPickupPersonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.ChildRegistration", "ChildRegistration")
+                        .WithMany("AttendanceRecords")
+                        .HasForeignKey("ChildRegistrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChildRegistration");
+                });
+
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.ClassOrEvent", b =>
                 {
                     b.HasOne("WellnessCenterManagementSystem.Models.Employee", "Employee")
@@ -881,6 +1001,13 @@ namespace WellnessCenterManagementSystem.Data.Migrations
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.ChildRegistration", b =>
+                {
+                    b.Navigation("AttendanceRecords");
+
+                    b.Navigation("AuthorizedPickupPersons");
                 });
 
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.Employee", b =>
