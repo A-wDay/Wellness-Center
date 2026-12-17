@@ -513,6 +513,9 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Property<int>("MembershipId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("PaymentTransactionId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("TEXT");
 
@@ -529,7 +532,92 @@ namespace WellnessCenterManagementSystem.Data.Migrations
 
                     b.HasIndex("MembershipId");
 
+                    b.HasIndex("PaymentTransactionId")
+                        .IsUnique()
+                        .HasFilter("\"PaymentTransactionId\" IS NOT NULL");
+
                     b.ToTable("MembershipSubscriptions");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.PaymentTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AppointmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MembershipId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MockPaymentReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OutcomeMessage")
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProcessedByIdentityUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ProcessedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceiptReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique()
+                        .HasFilter("\"AppointmentId\" IS NOT NULL AND \"Status\" = 'Approved'");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("MemberId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'PendingReview' AND \"MembershipId\" IS NOT NULL");
+
+                    b.HasIndex("MembershipId");
+
+                    b.HasIndex("ProcessedByIdentityUserId");
+
+                    b.HasIndex("MemberId", "CreatedUtc");
+
+                    b.ToTable("PaymentTransactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentTransactions_PurchaseReference", "(\"MembershipId\" IS NOT NULL AND \"AppointmentId\" IS NULL) OR (\"MembershipId\" IS NULL AND \"AppointmentId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.ServiceOffering", b =>
@@ -748,6 +836,43 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("WellnessCenterManagementSystem.Models.PaymentTransaction", "PaymentTransaction")
+                        .WithOne("Subscription")
+                        .HasForeignKey("WellnessCenterManagementSystem.Models.MembershipSubscription", "PaymentTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Member");
+
+                    b.Navigation("Membership");
+
+                    b.Navigation("PaymentTransaction");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.PaymentTransaction", b =>
+                {
+                    b.HasOne("WellnessCenterManagementSystem.Models.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.Membership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WellnessCenterManagementSystem.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessedByIdentityUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Appointment");
+
                     b.Navigation("Member");
 
                     b.Navigation("Membership");
@@ -782,6 +907,11 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                     b.Navigation("Members");
 
                     b.Navigation("Subscriptions");
+                });
+
+            modelBuilder.Entity("WellnessCenterManagementSystem.Models.PaymentTransaction", b =>
+                {
+                    b.Navigation("Subscription");
                 });
 
             modelBuilder.Entity("WellnessCenterManagementSystem.Models.ServiceOffering", b =>

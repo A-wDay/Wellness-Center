@@ -9,6 +9,7 @@
 @using WellnessCenterManagementSystem.Models
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IDbContextFactory<ApplicationDbContext> DbContextFactory
+@inject PaymentProcessingService PaymentService
 @inject TimeProvider TimeProvider
 @inject ILogger<Account> Logger
 
@@ -46,6 +47,7 @@
                     <a class="text-link" href="/staff/assignments">Client assignments</a>
                 }
                 @if (_desk) { <a class="button button-primary" href="/staff/customers">Customers</a> }
+                @if (_desk) { <a class="text-link" href="/staff/payments">Process payments</a> }
                 @if (_specialist) { <a class="button button-primary" href="/records">Assigned clients</a> }
             </div>
             <form method="post" action="/account/logout">
@@ -90,6 +92,27 @@
             {
                 <p>@_subscription.Membership.Name — active through @_subscription.EndDate.ToString("MMMM d, yyyy").</p>
             }
+            @if (_paymentHistory.Count > 0)
+            {
+                <section aria-labelledby="payment-history-title">
+                    <h2 id="payment-history-title">Payment history</h2>
+                    @foreach (var payment in _paymentHistory)
+                    {
+                        <article class="item">
+                            <div>
+                                <strong>@payment.Purpose</strong>
+                                <small>@payment.CreatedUtc.ToLocalTime().ToString("g")</small>
+                                <small>Status: @payment.Status</small>
+                                @if (payment.ReceiptReference is not null)
+                                {
+                                    <small>Receipt: @payment.ReceiptReference</small>
+                                }
+                            </div>
+                            <strong>@payment.Amount.ToString("C")</strong>
+                        </article>
+                    }
+                </section>
+            }
             <form method="post" action="/account/logout">
                 <AntiforgeryToken />
                 <button class="button button-secondary" type="submit">Sign out</button>
@@ -102,6 +125,7 @@
     private bool _staff, _admin, _desk, _specialist;
     private Member? _member;
     private MembershipSubscription? _subscription;
+    private List<PaymentTransaction> _paymentHistory = [];
     private string? _identityUserId;
     private string? _loadError;
     private bool _loading = true;
@@ -140,6 +164,7 @@
                                 subscription.EndDate >= today)
                             .OrderByDescending(subscription => subscription.StartDate)
                             .FirstOrDefaultAsync();
+                        _paymentHistory = (await PaymentService.GetMemberPaymentHistoryAsync(_identityUserId)).ToList();
                     }
                 }
             }

@@ -20,6 +20,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<ClassOrEvent> ClassOrEvents => Set<ClassOrEvent>();
     public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
 
     public DbSet<ClientRecord> ClientRecords => Set<ClientRecord>();
     public DbSet<ClientAssignment> ClientAssignments => Set<ClientAssignment>();
@@ -118,6 +119,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(subscription => subscription.MemberId)
                 .IsUnique()
                 .HasFilter("\"Status\" = 'Active'");
+            entity.HasIndex(subscription => subscription.PaymentTransactionId)
+                .IsUnique()
+                .HasFilter("\"PaymentTransactionId\" IS NOT NULL");
             entity.HasOne(subscription => subscription.Member)
                 .WithMany(member => member.MembershipSubscriptions)
                 .HasForeignKey(subscription => subscription.MemberId)
@@ -125,6 +129,65 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasOne(subscription => subscription.Membership)
                 .WithMany(membership => membership.Subscriptions)
                 .HasForeignKey(subscription => subscription.MembershipId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(subscription => subscription.PaymentTransaction)
+                .WithOne(payment => payment.Subscription)
+                .HasForeignKey<MembershipSubscription>(subscription => subscription.PaymentTransactionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PaymentTransaction>(entity =>
+        {
+            entity.HasKey(payment => payment.Id);
+            entity.HasIndex(payment => payment.IdempotencyKey)
+                .IsUnique();
+            entity.HasIndex(payment => new { payment.MemberId, payment.CreatedUtc });
+            entity.HasIndex(payment => payment.MemberId)
+                .IsUnique()
+                .HasFilter("\"Status\" = 'PendingReview' AND \"MembershipId\" IS NOT NULL");
+            entity.HasIndex(payment => payment.AppointmentId)
+                .IsUnique()
+                .HasFilter("\"AppointmentId\" IS NOT NULL AND \"Status\" = 'Approved'");
+            entity.Property(payment => payment.Amount)
+                .HasPrecision(10, 2);
+            entity.Property(payment => payment.Purpose)
+                .IsRequired()
+                .HasMaxLength(200);
+            entity.Property(payment => payment.OutcomeMessage)
+                .HasMaxLength(250);
+            entity.Property(payment => payment.IdempotencyKey)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(payment => payment.Status)
+                .HasConversion<string>()
+                .IsRequired()
+                .HasMaxLength(24);
+            entity.Property(payment => payment.CreatedUtc)
+                .IsRequired();
+            entity.Property(payment => payment.ProcessedByIdentityUserId)
+                .HasMaxLength(450);
+            entity.Property(payment => payment.MockPaymentReference)
+                .HasMaxLength(100);
+            entity.Property(payment => payment.ReceiptReference)
+                .HasMaxLength(100);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_PaymentTransactions_PurchaseReference",
+                "(\"MembershipId\" IS NOT NULL AND \"AppointmentId\" IS NULL) OR (\"MembershipId\" IS NULL AND \"AppointmentId\" IS NOT NULL)"));
+            entity.HasOne(payment => payment.Member)
+                .WithMany()
+                .HasForeignKey(payment => payment.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(payment => payment.Membership)
+                .WithMany()
+                .HasForeignKey(payment => payment.MembershipId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(payment => payment.Appointment)
+                .WithMany()
+                .HasForeignKey(payment => payment.AppointmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(payment => payment.ProcessedByIdentityUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
