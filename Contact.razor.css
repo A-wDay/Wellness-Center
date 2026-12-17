@@ -1,0 +1,203 @@
+.contact-page {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 38px 0 42px;
+}
+
+.contact-heading {
+    max-width: 650px;
+    margin: 0 auto 42px;
+    text-align: center;
+}
+
+.contact-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin: 0 0 17px;
+    color: #647d70;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.contact-eyebrow span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #b68b65;
+}
+
+.contact-heading h1 {
+    margin: 0;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(44px, 6vw, 68px);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+}
+
+.contact-heading h1 em {
+    color: #668574;
+    font-weight: 400;
+}
+
+.contact-intro {
+    max-width: 500px;
+    margin: 18px auto 0;
+    color: #65756d;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.contact-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.contact-card,
+.visit-card {
+    border: 1px solid #e6e9e1;
+    border-radius: 18px;
+    background: #fffefa;
+    box-shadow: 0 12px 32px rgba(32, 59, 53, 0.045);
+}
+
+.contact-card {
+    padding: clamp(24px, 4vw, 34px);
+}
+
+.contact-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 50%;
+    background: #e6eee4;
+    color: #315d50;
+    font-size: 20px;
+}
+
+.contact-label {
+    margin: 22px 0 8px;
+    color: #728378;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+}
+
+.contact-card h2,
+.visit-card h2 {
+    margin: 0;
+    color: #203b35;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 25px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+}
+
+.contact-description {
+    min-height: 48px;
+    margin: 11px 0 21px;
+    color: #65756d;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.contact-method {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 5px 16px;
+    border-top: 1px solid #edf0e9;
+    padding: 13px 0;
+    color: #315d50;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.contact-method:last-child {
+    padding-bottom: 0;
+}
+
+.contact-method:hover {
+    color: #8a694d;
+}
+
+.method-label {
+    color: #728378;
+    font-weight: 500;
+}
+
+.visit-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-top: 20px;
+    padding: clamp(24px, 4vw, 34px);
+    background: #f3f4ed;
+}
+
+.visit-card .contact-label {
+    margin-top: 0;
+}
+
+.visit-card h2 {
+    margin-bottom: 14px;
+}
+
+.visit-location address {
+    color: #65756d;
+    font-size: 14px;
+    font-style: normal;
+    line-height: 1.8;
+}
+
+.visit-hours dl {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+}
+
+.visit-hours dl div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    color: #65756d;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.visit-hours dt {
+    font-weight: 600;
+}
+
+.visit-hours dd {
+    margin: 0;
+    color: #315d50;
+}
+
+@media (max-width: 680px) {
+    .contact-page {
+        padding-top: 14px;
+    }
+
+    .contact-heading {
+        margin-bottom: 30px;
+    }
+
+    .contact-cards,
+    .visit-card {
+        grid-template-columns: 1fr;
+    }
+
+    .contact-description {
+        min-height: 0;
+    }
+}
