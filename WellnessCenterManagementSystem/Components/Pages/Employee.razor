@@ -1,0 +1,14 @@
+@page "/employee"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Employee")]
+
+<PageTitle>Employee access | Wellness Center</PageTitle>
+
+<section class="catalog-page" aria-labelledby="employee-title">
+    <p class="eyebrow"><span></span> WELLNESS CENTER TEAM</p>
+    <h1 id="employee-title">Employee access</h1>
+    <p class="catalog-intro">
+        Your employee sign-in is active. Employee workspace features are being completed with their assigned owners;
+        no staff tools are available here yet.
+    </p>
+</section>
