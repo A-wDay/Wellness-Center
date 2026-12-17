@@ -21,9 +21,26 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ClassOrEvent> ClassOrEvents => Set<ClassOrEvent>();
     public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
 
+    public DbSet<ClientRecord> ClientRecords => Set<ClientRecord>();
+    public DbSet<ClientAssignment> ClientAssignments => Set<ClientAssignment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ClientAssignment>(a =>
+        {
+            a.HasKey(x => new { x.SpecialistId, x.MemberId });
+            a.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SpecialistId);
+            a.HasOne(x => x.Member).WithMany().HasForeignKey(x => x.MemberId);
+        });
+        modelBuilder.Entity<ClientRecord>(r =>
+        {
+            r.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Restrict);
+            r.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SpecialistId).OnDelete(DeleteBehavior.Restrict);
+            r.Property(x => x.Version).IsConcurrencyToken();
+            r.HasIndex(x => new { x.MemberId, x.CreatedUtc });
+        });
 
         modelBuilder.Entity<ServiceOffering>(entity =>
         {
@@ -141,6 +158,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<Employee>(entity =>
         {
             entity.HasKey(employee => employee.Id);
+            entity.HasIndex(e => e.IdentityUserId).IsUnique();
+            entity.HasOne<ApplicationUser>().WithOne().HasForeignKey<Employee>(e => e.IdentityUserId).OnDelete(DeleteBehavior.Restrict);
             entity.Property(employee => employee.Name)
                 .IsRequired()
                 .HasMaxLength(100);

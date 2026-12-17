@@ -1,0 +1,34 @@
+@page "/staff/assignments"
+@model WellnessCenterManagementSystem.Pages.AssignmentsModel
+@{ Layout="StaffLayout"; ViewData["Title"]="Client assignments"; }
+@if (Model.Specialists.Count == 0 || Model.Clients.Count == 0)
+{
+    <p>Create a wellness specialist and a member account first.</p>
+}
+else
+{
+    <form method="post">
+        <label for="specialist">Wellness specialist</label>
+        <select id="specialist" name="specialist" required>
+            <option value="">Select specialist</option>
+            @foreach(var s in Model.Specialists) { <option value="@s.Id">@s.FullName · @s.Email</option> }
+        </select>
+        <label for="client">Client</label>
+        <select id="client" name="client" required>
+            <option value="">Select member</option>
+            @foreach(var m in Model.Clients) { <option value="@m.Id">@m.Name · @m.Email</option> }
+        </select>
+        <button name="operation" value="assign">Assign client</button>
+    </form>
+}
+<h2>Current assignments</h2>
+@foreach(var link in Model.Links)
+{
+    var specialist=Model.Specialists.FirstOrDefault(s=>s.Id==link.SpecialistId);
+    <form method="post">
+        <p>@specialist?.FullName (@specialist?.Email) → @link.Member.Name (@link.Member.Email)</p>
+        <input type="hidden" name="specialist" value="@link.SpecialistId" />
+        <input type="hidden" name="client" value="@link.MemberId" />
+        <button name="operation" value="remove">Remove assignment</button>
+    </form>
+}

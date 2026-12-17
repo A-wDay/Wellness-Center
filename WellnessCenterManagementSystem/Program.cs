@@ -61,6 +61,12 @@ app.UseAntiforgery();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
+    if (args.FirstOrDefault() == "--bootstrap-admin")
+    {
+        if (args.Length != 2) throw new ArgumentException("Supply one verified account email.");
+        await StaffRoles.BootstrapAsync(scope.ServiceProvider, args[1]);
+        return;
+    }
 }
 
 app.MapStaticAssets();

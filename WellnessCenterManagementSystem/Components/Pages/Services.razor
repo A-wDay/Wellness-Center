@@ -12,7 +12,7 @@
 <section class="catalog-page" aria-labelledby="services-title">
     <p class="eyebrow"><span></span> WELLNESS THAT FITS YOUR LIFE</p>
     <h1 id="services-title">Services</h1>
-    <p class="catalog-intro">Explore current group fitness options and their non-member drop-in prices.</p>
+    <p class="catalog-intro">Explore available services, prices and operating hours.</p>
 
     @if (_loading)
     {
@@ -37,6 +37,8 @@
                         <span class="catalog-price">@offering.Price.ToString("C") <small>/ @offering.PriceUnit</small></span>
                     </div>
                     <p>@offering.Description</p>
+                    @if (offering.DurationMinutes is int minutes) { <p>@minutes minutes</p> }
+                    @if (offering.RequiresMembership) { <p>Members only</p> }
                     @if (offering.IncludedWithMembership)
                     {
                         <span class="included-label">Included with monthly membership</span>
@@ -50,7 +52,7 @@
         </div>
     }
 
-    <p class="catalog-note">Drop-in prices are for non-members. Group fitness access is included with an active monthly membership.</p>
+    <p class="catalog-note">Check individual listings for membership requirements.</p>
 </section>
 
 @code {

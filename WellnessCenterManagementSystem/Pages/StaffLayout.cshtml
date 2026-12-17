@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@ViewData["Title"] | Wellness Center</title>
+<link rel="stylesheet" href="/records.css" />
+</head>
+<body>
+<main class="records">
+<a href="/account">← Staff workspace</a>
+<p class="kicker">Wellness Center / Staff</p>
+<h1>@ViewData["Title"]</h1>
+@if (TempData["Notice"] is string message) { <p role="status">@message</p> }
+@RenderBody()
+</main>
+</body>
+</html>
