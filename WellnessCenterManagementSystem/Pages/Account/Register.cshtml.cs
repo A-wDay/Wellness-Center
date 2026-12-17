@@ -33,7 +33,8 @@ public sealed class RegisterModel(
         {
             UserName = Input.Email.Trim(),
             Email = Input.Email.Trim(),
-            FullName = Input.FullName.Trim()
+            FullName = Input.FullName.Trim(),
+            PhoneNumber = NormalizePhone(Input.PhoneNumber)
         };
         var createResult = await userManager.CreateAsync(user, Input.Password);
         if (!createResult.Succeeded)
@@ -55,6 +56,7 @@ public sealed class RegisterModel(
         {
             Name = user.FullName,
             Email = user.Email!,
+            PhoneNumber = user.PhoneNumber,
             IdentityUserId = user.Id
         });
 
@@ -83,6 +85,9 @@ public sealed class RegisterModel(
         }
     }
 
+    private static string? NormalizePhone(string? phoneNumber) =>
+        string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
+
     public sealed class InputModel
     {
         [Required]
@@ -93,6 +98,10 @@ public sealed class RegisterModel(
         [EmailAddress]
         [StringLength(254)]
         public string Email { get; set; } = string.Empty;
+
+        [Phone]
+        [StringLength(32)]
+        public string? PhoneNumber { get; set; }
 
         [Required]
         [DataType(DataType.Password)]

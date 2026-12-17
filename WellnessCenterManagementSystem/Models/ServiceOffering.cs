@@ -8,6 +8,7 @@ public class ServiceOffering
     public decimal Price { get; set; }
     public string PriceUnit { get; set; } = string.Empty;
     public int? DurationMinutes { get; set; }
+    public string? DurationRange { get; set; }
     public string? OperatingHours { get; set; }
     public bool RequiresMembership { get; set; }
     public bool IncludedWithMembership { get; set; }

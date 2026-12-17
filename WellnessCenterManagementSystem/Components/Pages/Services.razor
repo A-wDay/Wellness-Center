@@ -12,7 +12,7 @@
 <section class="catalog-page" aria-labelledby="services-title">
     <p class="eyebrow"><span></span> WELLNESS THAT FITS YOUR LIFE</p>
     <h1 id="services-title">Services</h1>
-    <p class="catalog-intro">Explore current group fitness options and their non-member drop-in prices.</p>
+    <p class="catalog-intro">Explore group fitness options, session details, and non-member drop-in prices.</p>
 
     @if (_loading)
     {
@@ -31,15 +31,33 @@
         <div class="catalog-grid">
             @foreach (var offering in _offerings)
             {
+                var durationDescription = offering.DurationRange ??
+                    (offering.DurationMinutes is not null ? $"{offering.DurationMinutes} minutes" : null);
                 <article class="catalog-card">
                     <div class="catalog-card-heading">
                         <h2>@offering.Name</h2>
-                        <span class="catalog-price">@offering.Price.ToString("C") <small>/ @offering.PriceUnit</small></span>
+                        @if (offering.IncludedWithMembership && offering.Price == 0m)
+                        {
+                            <span class="catalog-price">@offering.PriceUnit</span>
+                        }
+                        else
+                        {
+                            <span class="catalog-price">
+                                @offering.Price.ToString("C") <small>/ @offering.PriceUnit</small>
+                            </span>
+                        }
                     </div>
                     <p>@offering.Description</p>
-                    @if (offering.IncludedWithMembership)
+                    @if (durationDescription is not null)
                     {
-                        <span class="included-label">Included with monthly membership</span>
+                        <p class="catalog-detail">Duration: @durationDescription</p>
+                    }
+                    <p class="catalog-detail" role="status">@(offering.IsActive ? "Currently available" : "Currently unavailable")</p>
+                    @if (offering.IncludedWithMembership && offering.Price > 0m)
+                    {
+                        <span class="included-label">
+                            @(offering.IsActive ? "Included with monthly membership" : "Included with monthly membership when available")
+                        </span>
                     }
                     @if (!string.IsNullOrWhiteSpace(offering.OperatingHours))
                     {
@@ -65,7 +83,6 @@
             await using var dbContext = await DbContextFactory.CreateDbContextAsync();
             _offerings = await dbContext.ServiceOfferings
                 .AsNoTracking()
-                .Where(offering => offering.IsActive)
                 .OrderBy(offering => offering.Name)
                 .ToListAsync();
         }
