@@ -42,8 +42,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasMaxLength(20);
             entity.Property(offering => offering.OperatingHours)
                 .HasMaxLength(500);
-            entity.Property(offering => offering.DurationRange)
-                .HasMaxLength(40);
             entity.Property(offering => offering.RequiresMembership)
                 .IsRequired();
             entity.Property(offering => offering.IncludedWithMembership)
@@ -80,8 +78,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(member => member.Email)
                 .IsRequired()
                 .HasMaxLength(254);
-            entity.Property(member => member.PhoneNumber)
-                .HasMaxLength(32);
             entity.HasIndex(member => member.IdentityUserId).IsUnique();
             entity.Property(member => member.IdentityUserId)
                 .HasMaxLength(450);

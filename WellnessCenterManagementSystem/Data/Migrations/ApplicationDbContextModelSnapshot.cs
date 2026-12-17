@@ -383,10 +383,6 @@ namespace WellnessCenterManagementSystem.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("PhoneNumber")
-                        .HasMaxLength(32)
-                        .HasColumnType("TEXT");
-
                     b.HasKey("Id");
 
                     b.HasIndex("IdentityUserId")
@@ -480,10 +476,6 @@ namespace WellnessCenterManagementSystem.Data.Migrations
 
                     b.Property<int?>("DurationMinutes")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("DurationRange")
-                        .HasMaxLength(40)
-                        .HasColumnType("TEXT");
 
                     b.Property<bool>("IncludedWithMembership")
                         .HasColumnType("INTEGER");
