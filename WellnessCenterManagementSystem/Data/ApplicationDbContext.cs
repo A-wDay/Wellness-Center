@@ -24,6 +24,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<ClientRecord> ClientRecords => Set<ClientRecord>();
     public DbSet<ClientAssignment> ClientAssignments => Set<ClientAssignment>();
+    public DbSet<ChildRegistration> ChildRegistrations => Set<ChildRegistration>();
+    public DbSet<AuthorizedPickupPerson> AuthorizedPickupPersons => Set<AuthorizedPickupPerson>();
+    public DbSet<ChildAttendanceRecord> ChildAttendanceRecords => Set<ChildAttendanceRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +44,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             r.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SpecialistId).OnDelete(DeleteBehavior.Restrict);
             r.Property(x => x.Version).IsConcurrencyToken();
             r.HasIndex(x => new { x.MemberId, x.CreatedUtc });
+        });
+        modelBuilder.Entity<ChildRegistration>(entity =>
+        {
+            entity.Property(x => x.FullName).IsRequired().HasMaxLength(100);
+            entity.Property(x => x.GuardianName).IsRequired().HasMaxLength(100);
+            entity.Property(x => x.GuardianPhone).IsRequired().HasMaxLength(30);
+            entity.HasIndex(x => x.FullName);
+        });
+        modelBuilder.Entity<AuthorizedPickupPerson>(entity =>
+        {
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(100);
+            entity.HasOne(x => x.ChildRegistration)
+                .WithMany(x => x.AuthorizedPickupPersons)
+                .HasForeignKey(x => x.ChildRegistrationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<ChildAttendanceRecord>(entity =>
+        {
+            entity.Property(x => x.PickedUpByName).IsRequired().HasMaxLength(100);
+            entity.Property(x => x.Version).IsConcurrencyToken();
+            entity.HasIndex(x => x.ChildRegistrationId)
+                .IsUnique()
+                .HasFilter("\"CheckOutUtc\" IS NULL");
+            entity.HasOne(x => x.ChildRegistration)
+                .WithMany(x => x.AttendanceRecords)
+                .HasForeignKey(x => x.ChildRegistrationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<AuthorizedPickupPerson>()
+                .WithMany()
+                .HasForeignKey(x => x.AuthorizedPickupPersonId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ServiceOffering>(entity =>

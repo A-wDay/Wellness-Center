@@ -1,3 +1,4 @@
+@using WellnessCenterManagementSystem.Services
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,6 +10,10 @@
 <body>
 <main class="records">
 <a href="/account">← Staff workspace</a>
+@if (User.IsInRole(StaffRoles.ChildcareCoordinator))
+{
+    <a href="/staff/attendance">Child attendance</a>
+}
 <p class="kicker">Wellness Center / Staff</p>
 <h1>@ViewData["Title"]</h1>
 @if (TempData["Notice"] is string message) { <p role="status">@message</p> }

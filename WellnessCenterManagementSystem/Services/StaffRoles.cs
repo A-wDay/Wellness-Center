@@ -11,7 +11,8 @@ public static class StaffRoles
     public const string Desk = "FrontDeskEmployee";
     public const string Specialist = "WellnessSpecialist";
     public const string FitnessInstructor = "FitnessInstructor";
-    public static readonly string[] All = [Admin, Desk, Specialist, FitnessInstructor, "ChildcareCoordinator"];
+    public const string ChildcareCoordinator = "ChildcareCoordinator";
+    public static readonly string[] All = [Admin, Desk, Specialist, FitnessInstructor, ChildcareCoordinator];
 
     // Local setup only. Public registration never grants staff rights.
     public static async Task BootstrapAsync(IServiceProvider services, string email)
