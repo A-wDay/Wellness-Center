@@ -54,6 +54,10 @@
                     {
                         <a class="button button-primary" href="/account/register">Create an account to activate</a>
                     }
+                    else if (!_isMember)
+                    {
+                        <p class="catalog-detail">Membership activation is available to member accounts.</p>
+                    }
                     else
                     {
                         <button class="button button-primary"
@@ -81,6 +85,7 @@
     private List<Membership> _plans = [];
     private MembershipSubscription? _subscription;
     private string? _identityUserId;
+    private bool _isMember;
     private string? _activationMessage;
     private bool _activationFailed;
     private bool _loading = true;
@@ -95,6 +100,7 @@
             var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
             if (authenticationState.User.Identity?.IsAuthenticated == true)
             {
+                _isMember = authenticationState.User.IsInRole("Member");
                 _identityUserId = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (_identityUserId is not null)
                 {
@@ -116,7 +122,7 @@
 
     private async Task ActivateAsync(int membershipId)
     {
-        if (_identityUserId is null || _activating)
+        if (_identityUserId is null || !_isMember || _activating)
         {
             return;
         }
