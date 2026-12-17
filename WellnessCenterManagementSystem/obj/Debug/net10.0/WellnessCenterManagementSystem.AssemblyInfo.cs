@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WellnessCenterManagementSystem")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bf98769b7075ea5a0133120f85c7eef9997563b0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9d72c8f575e301569f1462df25d030799092bfaf")]
 [assembly: System.Reflection.AssemblyProductAttribute("WellnessCenterManagementSystem")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WellnessCenterManagementSystem")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
