@@ -1,0 +1,93 @@
+@page "/Schedule"
+@rendermode InteractiveServer
+@using System.Data.Common
+@using Microsoft.EntityFrameworkCore
+@using WellnessCenterManagementSystem.Data
+@using WellnessCenterManagementSystem.Models
+@inject IDbContextFactory<ApplicationDbContext> DbContextFactory
+@inject ILogger<Services> Logger
+
+<PageTitle>Schedule | Wellness Center</PageTitle>
+
+<h1 Align="center">Schedule</h1>
+
+<br />
+    @if (_loading)
+    {
+        <p role="status">Loading Schedule</p>
+    }
+    else if (_loadError is not null)
+    {
+        <p class="notice notice-error" role="alert">@_loadError</p>
+    }
+    else{
+<h3> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()
+</h3>
+<table bgcolor="lightGrey" align="center" cellspacing="21" cellpadding="21">
+<tr>
+    <th style="color: white; BackgroundColor: #333;">Sun</th>
+    <th Style="color: white; ">Mon</th>
+    <th Style="color: white; ">Tue</th>
+    <th Style="color: white; ">Wed</th>
+    <th Style="color: white; ">Thu</th>
+    <th Style="color: white; ">Fri</th>
+    <th Style="color: white; ">Sat</th>
+</tr>
+@for(int i = 0; i < (int)firstDayOfMonth.DayOfWeek; i++)
+    {
+        <td></td>
+    }
+    @for(int i = 0; i < @DateTime.DaysInMonth(@DateTime.Now.Year, @DateTime.Now.Month); i++)
+    {
+        if(GetCurrentDay(i+1).DayOfWeek == DayOfWeek.Saturday)
+        {
+           
+                <td>
+                    @GetCurrentDay(i+1).Day
+                </td>
+                <tr></tr>
+            
+        }
+        else
+        {
+            <td>
+                @GetCurrentDay(i+1).Day
+            </td>
+        }
+    }
+
+
+</table>
+}
+@code{
+    DateTime firstDayOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+    private DateTime GetCurrentDay(int day)
+    {
+        DateTime CurrentDay = new DateTime(DateTime.Now.Year, DateTime.Now.Month, day);
+        return CurrentDay;
+    }
+    private List<Appointment> _Appointments = [];
+    private List<ServiceOffering> _offerings = [];
+    private bool _loading = true;
+    private string? _loadError;
+
+     protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var dbContext = await DbContextFactory.CreateDbContextAsync();
+            _Appointments = await dbContext.Appointments.ToListAsync();
+            _offerings = await dbContext.ServiceOfferings.ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading schedule data");
+            _loadError = "An error occurred while loading the schedule. Please try again later.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+        
+    }
+    }
