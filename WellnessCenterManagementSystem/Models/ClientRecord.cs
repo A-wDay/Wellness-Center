@@ -14,6 +14,8 @@ public sealed class ClientRecord
     public required string SpecialistId { get; set; }
     public string Progress { get; set; } = "";
     public string Recommendation { get; set; } = "";
+    public string WorkoutPlanTitle { get; set; } = "";
+    public string WorkoutPlanDetails { get; set; } = "";
     public DateTime CreatedUtc { get; set; }
     public DateTime UpdatedUtc { get; set; }
     public Guid Version { get; set; } = Guid.NewGuid();

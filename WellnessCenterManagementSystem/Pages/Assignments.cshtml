@@ -8,7 +8,7 @@
 else
 {
     <form method="post">
-        <label for="specialist">Wellness specialist</label>
+        <label for="specialist">Fitness instructor or wellness specialist</label>
         <select id="specialist" name="specialist" required>
             <option value="">Select specialist</option>
             @foreach(var s in Model.Specialists) { <option value="@s.Id">@s.FullName · @s.Email</option> }

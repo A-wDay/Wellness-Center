@@ -122,7 +122,7 @@
                                        where link.UserId == _identityUserId select role.Name).ToListAsync();
                     _admin = roles.Contains(StaffRoles.Admin);
                     _desk = roles.Contains(StaffRoles.Desk);
-                    _specialist = roles.Contains(StaffRoles.Specialist);
+                    _specialist = roles.Contains(StaffRoles.Specialist) || roles.Contains(StaffRoles.FitnessInstructor);
                     _staff = StaffRoles.All.Any(roles.Contains);
                     _member = await dbContext.Members
                         .AsNoTracking()
