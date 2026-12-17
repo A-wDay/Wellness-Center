@@ -21,17 +21,17 @@
         <p class="notice notice-error" role="alert">@_loadError</p>
     }
     else{
-<h3> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()
+<h3 align="center"> @DateTime.Now.ToString("MMMM") @DateTime.Now.Year.ToString()
 </h3>
-<table bgcolor="lightGrey" align="center" cellspacing="21" cellpadding="21">
+<table align="center" cellspacing="21" cellpadding="21">
 <tr>
-    <th style="color: white; BackgroundColor: #333;">Sun</th>
-    <th Style="color: white; ">Mon</th>
-    <th Style="color: white; ">Tue</th>
-    <th Style="color: white; ">Wed</th>
-    <th Style="color: white; ">Thu</th>
-    <th Style="color: white; ">Fri</th>
-    <th Style="color: white; ">Sat</th>
+    <th style="color: white; background-color: #315D50;">Sun</th>
+    <th Style="color: white; background-color: #315D50;">Mon</th>
+    <th Style="color: white; background-color: #315D50;">Tue</th>
+    <th Style="color: white; background-color: #315D50;">Wed</th>
+    <th Style="color: white; background-color: #315D50;">Thu</th>
+    <th Style="color: white; background-color: #315D50;">Fri</th>
+    <th Style="color: white; background-color: #315D50;">Sat</th>
 </tr>
 @for(int i = 0; i < (int)firstDayOfMonth.DayOfWeek; i++)
     {
@@ -42,7 +42,7 @@
         if(GetCurrentDay(i+1).DayOfWeek == DayOfWeek.Saturday)
         {
            
-                <td>
+                <td >
                     @GetCurrentDay(i+1).Day
                 </td>
                 <tr></tr>
@@ -50,7 +50,7 @@
         }
         else
         {
-            <td>
+            <td >
                 @GetCurrentDay(i+1).Day
             </td>
         }
